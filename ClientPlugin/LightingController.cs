@@ -268,9 +268,20 @@ internal sealed class LightingController : IDisposable
                 SetStatus("Paused: another frame configuration replaced studio lighting. Toggle off/on to retry.");
                 return;
             }
+            var previous = _profile;
             var profile = BuildProfile(_before, _values);
             _profile = profile;
-            FindFrameSetter(_service).Invoke(_service, new[] { profile });
+            try
+            {
+                FindFrameSetter(_service).Invoke(_service, new[] { profile });
+            }
+            catch
+            {
+                // If SetSettings threw before assigning, the previous studio profile is still live:
+                // keep owning it so Restore below can give the world its lighting back.
+                if (ReferenceEquals(Member(_service, "_activeFrameConfig"), previous)) _profile = previous;
+                throw;
+            }
             if (!ReferenceEquals(Member(_service, "_activeFrameConfig"), profile))
                 throw new InvalidOperationException("Active frame readback differs from studio profile");
             ApplyKeyDirection();

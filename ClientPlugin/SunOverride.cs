@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Reflection;
 using HarmonyLib;
 using Keen.VRage.Library.Diagnostics;
@@ -18,7 +20,10 @@ internal static class SunOverride
     private sealed record Direction(float Azimuth, float Elevation);
 
     private static volatile Direction? _desired;
-    private static object? _owned;
+    // The client and server sessions may each run a sun component; reset every one we override.
+    private static readonly HashSet<object> _owned = new(ReferenceEqualityComparer.Instance);
+    private static readonly HashSet<object> _seen = new(ReferenceEqualityComparer.Instance);
+    private static readonly object _gate = new();
     private static MethodInfo? _override;
     private static MethodInfo? _reset;
 
@@ -54,7 +59,11 @@ internal static class SunOverride
     public static void Release()
     {
         _desired = null;
-        _owned = null;
+        lock (_gate)
+        {
+            _owned.Clear();
+            _seen.Clear();
+        }
     }
 
     private static void BeforeUpdateSun(object __instance)
@@ -62,16 +71,18 @@ internal static class SunOverride
         try
         {
             var want = _desired;
-            if (want is not null)
+            bool reset;
+            lock (_gate)
             {
-                _override!.Invoke(__instance, new object[] { want.Azimuth, want.Elevation });
-                _owned = __instance;
+                // One line per component proves the patch fires and counts the instances.
+                if (_seen.Add(__instance))
+                    Log.Default.WriteLine(Label + "sun component seen: " + __instance.GetType().Name + "#" +
+                        RuntimeHelpers.GetHashCode(__instance) + " (" + _seen.Count + " this session)");
+                if (want is not null) _owned.Add(__instance);
+                reset = want is null && _owned.Remove(__instance);
             }
-            else if (_owned is not null && ReferenceEquals(_owned, __instance))
-            {
-                _reset!.Invoke(__instance, null);
-                _owned = null;
-            }
+            if (want is not null) _override!.Invoke(__instance, new object[] { want.Azimuth, want.Elevation });
+            else if (reset) _reset!.Invoke(__instance, null);
         }
         catch (Exception error)
         {

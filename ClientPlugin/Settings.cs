@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Farvane.StudioLighting;
 
@@ -132,6 +133,7 @@ public sealed class Settings
     }
 
     /// <summary>Built-ins first, then saved presets in name order.</summary>
+    [JsonIgnore]
     public IEnumerable<(string Name, bool BuiltIn)> PresetNames =>
         BuiltInPresets.All.Select(p => (p.Name, true)).Concat(Presets.Keys.Select(k => (k, false)));
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text.Json.Serialization;
 
 namespace Farvane.StudioLighting;
 
@@ -62,6 +63,7 @@ public sealed class LightingValues
     }
 
     /// <summary>Grey level as an sRGB byte for the ambient colour.</summary>
+    [JsonIgnore]
     public byte AmbientByte => (byte)Math.Round(Clamp(Ambient, 0, 1, 0) * 255);
 
     public static bool TryParseColor(string? text, out (byte R, byte G, byte B) rgb)

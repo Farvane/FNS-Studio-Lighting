@@ -266,8 +266,8 @@ internal sealed class LightingScreen : ScreenView
         if (_loading || Plugin() is null) return;
         UpdateEnabledStates();
         _dirty = true;
-        _previewTimer.Stop();
-        _previewTimer.Start();
+        // Not restarted on every tick of a drag: about one renderer update per 150 ms while dragging.
+        if (!_previewTimer.IsEnabled) _previewTimer.Start();
     }
 
     /// <summary>Sends pending slider changes to the renderer now.</summary>

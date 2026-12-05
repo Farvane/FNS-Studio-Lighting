@@ -142,3 +142,24 @@ public class SettingsTests
     [InlineData(null)]
     public void RejectsBadColours(string? text) => Assert.False(LightingValues.TryParseColor(text, out _));
 }
+
+public class SerializationTests
+{
+    [Fact]
+    public void SavedFileHoldsNoComputedProperties()
+    {
+        var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        try
+        {
+            new Settings().WithPreset("A").Save(file);
+            var json = File.ReadAllText(file);
+            Assert.DoesNotContain("PresetNames", json);
+            Assert.DoesNotContain("AmbientByte", json);
+            Assert.Contains("\"KeyIntensity\"", json);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+}
