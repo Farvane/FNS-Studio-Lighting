@@ -32,9 +32,11 @@ public sealed class LightingValues
     public bool Shadows { get; set; }
     public bool Bloom { get; set; }
     public bool EyeAdaptation { get; set; }
-    /// <summary>Hide the skybox and show <see cref="BackdropColor"/> instead.</summary>
-    public bool PlainBackdrop { get; set; }
-    public string BackdropColor { get; set; } = "#2A2E33";
+    /// <summary>
+    /// Hide the skybox: the background renders black. In SE2 4.0.0.3169 BackgroundColor does not
+    /// show (neither with HideSkybox nor with a null Skybox), and the skybox's fill light goes too.
+    /// </summary>
+    public bool BlackBackdrop { get; set; }
     /// <summary>When false the key light follows the world's sun.</summary>
     public bool FixedKeyDirection { get; set; }
     /// <summary>Degrees, as the game's sun override takes them.</summary>
@@ -58,33 +60,28 @@ public sealed class LightingValues
         c.Exposure = Clamp(c.Exposure, ExposureMin, ExposureMax, 0f);
         c.KeyAzimuth = Wrap(c.KeyAzimuth);
         c.KeyElevation = Clamp(c.KeyElevation, -90, 90, 35f);
-        c.BackdropColor = TryParseColor(c.BackdropColor, out var rgb) ? FormatColor(rgb) : "#2A2E33";
         return c;
+    }
+
+    /// <summary>True when both would light the scene the same (slider rounding ignored).</summary>
+    public bool SameAs(LightingValues other)
+    {
+        static bool Near(float a, float b) => Math.Abs(a - b) < 0.001f;
+        return Near(KeyIntensity, other.KeyIntensity) && Near(Ambient, other.Ambient) && Near(IndirectFill, other.IndirectFill) &&
+            Near(SkyboxBrightness, other.SkyboxBrightness) && Near(Exposure, other.Exposure) && SunDisc == other.SunDisc &&
+            SunFlares == other.SunFlares && Shadows == other.Shadows && Bloom == other.Bloom && EyeAdaptation == other.EyeAdaptation &&
+            BlackBackdrop == other.BlackBackdrop && FixedKeyDirection == other.FixedKeyDirection &&
+            Near(KeyAzimuth, other.KeyAzimuth) && Near(KeyElevation, other.KeyElevation);
     }
 
     /// <summary>Grey level as an sRGB byte for the ambient colour.</summary>
     [JsonIgnore]
     public byte AmbientByte => (byte)Math.Round(Clamp(Ambient, 0, 1, 0) * 255);
 
-    public static bool TryParseColor(string? text, out (byte R, byte G, byte B) rgb)
-    {
-        rgb = default;
-        var s = (text ?? string.Empty).Trim();
-        if (s.StartsWith("#", StringComparison.Ordinal)) s = s.Substring(1);
-        if (s.Length != 6 || !uint.TryParse(s, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var v))
-            return false;
-        rgb = ((byte)(v >> 16), (byte)(v >> 8), (byte)v);
-        return true;
-    }
-
-    public static string FormatColor((byte R, byte G, byte B) rgb) =>
-        "#" + rgb.R.ToString("X2", CultureInfo.InvariantCulture) + rgb.G.ToString("X2", CultureInfo.InvariantCulture) +
-        rgb.B.ToString("X2", CultureInfo.InvariantCulture);
-
     public static string Describe(LightingValues v) => string.Format(CultureInfo.InvariantCulture,
         "key={0:0.#} ambient={1:0.00} indirect={2:0.00} skybox={3:0.00} exposure={4:+0.0;-0.0;0} sunDisc={5} flares={6} shadows={7} bloom={8} eyeAdaptation={9} backdrop={10} keyDirection={11}",
         v.KeyIntensity, v.Ambient, v.IndirectFill, v.SkyboxBrightness, v.Exposure, v.SunDisc, v.SunFlares, v.Shadows,
-        v.Bloom, v.EyeAdaptation, v.PlainBackdrop ? v.BackdropColor : "skybox",
+        v.Bloom, v.EyeAdaptation, v.BlackBackdrop ? "black" : "skybox",
         v.FixedKeyDirection ? v.KeyAzimuth.ToString("0", CultureInfo.InvariantCulture) + "/" + v.KeyElevation.ToString("0", CultureInfo.InvariantCulture) : "world");
 
     private static float Clamp(float value, float min, float max, float fallback) =>
@@ -112,11 +109,11 @@ public static class BuiltInPresets
             KeyIntensity = 40f, Ambient = 0x50 / 255f, IndirectFill = 0.8f, Shadows = true,
             FixedKeyDirection = true, KeyAzimuth = 60f, KeyElevation = 20f
         }),
-        // Flat, even light on a plain backdrop for catalogue shots and thumbnails.
+        // Flat, even light from a fixed angle for catalogue shots and thumbnails.
         ("Catalogue", () => new LightingValues
         {
-            KeyIntensity = 5f, Ambient = 0xD8 / 255f, IndirectFill = 2.5f, PlainBackdrop = true,
-            BackdropColor = "#3A3F45", FixedKeyDirection = true, KeyAzimuth = 30f, KeyElevation = 45f
+            KeyIntensity = 5f, Ambient = 0xD8 / 255f, IndirectFill = 2.5f,
+            FixedKeyDirection = true, KeyAzimuth = 30f, KeyElevation = 45f
         }),
     };
 

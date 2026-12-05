@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -27,11 +26,10 @@ internal sealed class LightingScreenModel : ScreenViewModel
 // Uses the same ScreenView/CreateScreen extension points as the SE2 plugin template.
 internal sealed class LightingScreen : ScreenView
 {
+    // The game's slider theme shows the value itself, so a row is just a label and the slider.
     private sealed class SliderRow
     {
         public required Slider Slider { get; init; }
-        public required TextBlock Value { get; init; }
-        public required Func<double, string> Format { get; init; }
         public required Panel Row { get; init; }
     }
 
@@ -51,8 +49,7 @@ internal sealed class LightingScreen : ScreenView
     private readonly CheckBox _bloom = new() { Content = "Bloom" };
     private readonly CheckBox _eyeAdaptation = new() { Content = "Eye adaptation (auto exposure)" };
     private readonly CheckBox _fixedKey = new() { Content = "Fixed key-light direction (otherwise the world's sun)" };
-    private readonly CheckBox _backdrop = new() { Content = "Plain backdrop instead of the skybox" };
-    private readonly TextBox _backdropColor = new() { Width = 130, Watermark = "#RRGGBB", MaxLength = 7 };
+    private readonly CheckBox _backdrop = new() { Content = "Black backdrop (hides the skybox and its fill light; raise Ambient fill to compensate)" };
 
     private readonly DispatcherTimer _statusTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _previewTimer = new() { Interval = TimeSpan.FromMilliseconds(150) };
@@ -61,13 +58,13 @@ internal sealed class LightingScreen : ScreenView
 
     public LightingScreen()
     {
-        _key = Slider("Key light", 0, LightingValues.KeyMax, 1, v => v.ToString("0", CultureInfo.InvariantCulture));
-        _ambient = Slider("Ambient fill", 0, 1, 0.01, v => v.ToString("0.00", CultureInfo.InvariantCulture));
-        _indirect = Slider("Indirect fill", 0, LightingValues.IndirectMax, 0.05, v => v.ToString("0.00", CultureInfo.InvariantCulture));
-        _skybox = Slider("Skybox brightness", 0, LightingValues.SkyboxMax, 0.05, v => v.ToString("0.00", CultureInfo.InvariantCulture));
-        _exposure = Slider("Exposure (EV)", LightingValues.ExposureMin, LightingValues.ExposureMax, 0.1, v => v.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture));
-        _azimuth = Slider("Key azimuth", 0, 359, 1, v => v.ToString("0", CultureInfo.InvariantCulture) + "°");
-        _elevation = Slider("Key elevation", -90, 90, 1, v => v.ToString("0", CultureInfo.InvariantCulture) + "°");
+        _key = Slider("Key light", 0, LightingValues.KeyMax, 1);
+        _ambient = Slider("Ambient fill", 0, 1, 0.01);
+        _indirect = Slider("Indirect fill", 0, LightingValues.IndirectMax, 0.05);
+        _skybox = Slider("Skybox brightness", 0, LightingValues.SkyboxMax, 0.05);
+        _exposure = Slider("Exposure (EV)", LightingValues.ExposureMin, LightingValues.ExposureMax, 0.1);
+        _azimuth = Slider("Key azimuth", 0, 359, 1);
+        _elevation = Slider("Key elevation", -90, 90, 1);
 
         _enabled.IsCheckedChanged += (_, _) =>
         {
@@ -80,7 +77,6 @@ internal sealed class LightingScreen : ScreenView
         };
         foreach (var box in new[] { _sunDisc, _flares, _shadows, _bloom, _eyeAdaptation, _fixedKey, _backdrop })
             box.IsCheckedChanged += (_, _) => Changed();
-        _backdropColor.TextChanged += (_, _) => Changed();
 
         var load = new Button { Content = "Load" };
         load.Click += (_, _) => Run(() => LoadPreset(_presetPicker.SelectedItem as string));
@@ -114,7 +110,7 @@ internal sealed class LightingScreen : ScreenView
         panel.Children.Add(_azimuth.Row);
         panel.Children.Add(_elevation.Row);
         panel.Children.Add(Heading("Backdrop"));
-        panel.Children.Add(Row(_backdrop, _backdropColor));
+        panel.Children.Add(_backdrop);
         panel.Children.Add(Heading("Saved presets"));
         panel.Children.Add(Row(_presetName, save));
         panel.Children.Add(_savedPresets);
@@ -188,24 +184,19 @@ internal sealed class LightingScreen : ScreenView
 
     private Plugin? Plugin() => (DataContext as LightingScreenModel)?.Plugin;
 
-    private SliderRow Slider(string label, double min, double max, double step, Func<double, string> format)
+    private SliderRow Slider(string label, double min, double max, double step)
     {
         var slider = new Slider
         {
             Minimum = min, Maximum = max, SmallChange = step, LargeChange = step * 10,
             TickFrequency = step, IsSnapToTickEnabled = true, Width = 340, VerticalAlignment = VerticalAlignment.Center
         };
-        var value = new TextBlock { Width = 70, VerticalAlignment = VerticalAlignment.Center };
-        var row = Row(new TextBlock { Text = label, Width = 170, VerticalAlignment = VerticalAlignment.Center }, slider, value);
-        var result = new SliderRow { Slider = slider, Value = value, Format = format, Row = row };
+        var row = Row(new TextBlock { Text = label, Width = 170, VerticalAlignment = VerticalAlignment.Center }, slider);
         slider.PropertyChanged += (_, args) =>
         {
-            if (args.Property != RangeBase.ValueProperty) return;
-            value.Text = format(slider.Value);
-            Changed();
+            if (args.Property == RangeBase.ValueProperty) Changed();
         };
-        value.Text = format(slider.Value);
-        return result;
+        return new SliderRow { Slider = slider, Row = row };
     }
 
     private void Show(LightingValues v)
@@ -226,10 +217,7 @@ internal sealed class LightingScreen : ScreenView
             _bloom.IsChecked = v.Bloom;
             _eyeAdaptation.IsChecked = v.EyeAdaptation;
             _fixedKey.IsChecked = v.FixedKeyDirection;
-            _backdrop.IsChecked = v.PlainBackdrop;
-            _backdropColor.Text = v.BackdropColor;
-            foreach (var row in new[] { _key, _ambient, _indirect, _skybox, _exposure, _azimuth, _elevation })
-                row.Value.Text = row.Format(row.Slider.Value);
+            _backdrop.IsChecked = v.BlackBackdrop;
         }
         finally
         {
@@ -254,11 +242,7 @@ internal sealed class LightingScreen : ScreenView
         Bloom = _bloom.IsChecked == true,
         EyeAdaptation = _eyeAdaptation.IsChecked == true,
         FixedKeyDirection = _fixedKey.IsChecked == true,
-        PlainBackdrop = _backdrop.IsChecked == true,
-        // Keep the last valid colour while the player is still typing one.
-        BackdropColor = LightingValues.TryParseColor(_backdropColor.Text, out var rgb)
-            ? LightingValues.FormatColor(rgb)
-            : Plugin()?.Current.BackdropColor ?? "#2A2E33",
+        BlackBackdrop = _backdrop.IsChecked == true,
     }.Clamped();
 
     private void Changed()
@@ -276,9 +260,12 @@ internal sealed class LightingScreen : ScreenView
         _previewTimer.Stop();
         if (!_dirty || Plugin() is not { } plugin) return;
         _dirty = false;
+        var values = Read();
+        // The slider template re-sets values after it loads; that is not an edit.
+        if (values.SameAs(plugin.Current)) return;
         try
         {
-            plugin.Preview(Read());
+            plugin.Preview(values);
             _active.Text = "In use: custom values (Save as preset to keep them under a name)";
         }
         catch (Exception error)
@@ -295,7 +282,6 @@ internal sealed class LightingScreen : ScreenView
         var keyAvailable = Plugin()?.KeyDirectionAvailable ?? false;
         _fixedKey.IsEnabled = keyAvailable;
         _azimuth.Slider.IsEnabled = _elevation.Slider.IsEnabled = keyAvailable && _fixedKey.IsChecked == true;
-        _backdropColor.IsEnabled = _backdrop.IsChecked == true;
     }
 
     private string LoadPreset(string? name)

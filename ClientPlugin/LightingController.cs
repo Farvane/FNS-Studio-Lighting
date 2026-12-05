@@ -314,9 +314,7 @@ internal sealed class LightingController : IDisposable
         {
             Optional("SunDisc", () => Set(section, "SunDisc", v.SunDisc));
             Optional("SkyboxBrightness", () => Set(section, "SkyboxBrightness", v.SkyboxBrightness));
-            Optional("HideSkybox", () => Set(section, "HideSkybox", v.PlainBackdrop));
-            if (v.PlainBackdrop && LightingValues.TryParseColor(v.BackdropColor, out var backdrop))
-                Optional("BackgroundColor", () => SetColor(section, "BackgroundColor", backdrop));
+            Optional("HideSkybox", () => Set(section, "HideSkybox", v.BlackBackdrop));
         }));
         Optional("Light", () => UpdateSection(profile, "Light", section =>
         {

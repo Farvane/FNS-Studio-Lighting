@@ -16,11 +16,11 @@ The settings screen adjusts every part of it live:
 | Exposure | -5 to +5 EV | Offset from the world's exposure; only while eye adaptation is off |
 | Sun disc, sun flares, shadows, bloom, eye adaptation | on/off | The matching renderer feature |
 | Fixed key-light direction | azimuth 0-359°, elevation ±90° | Holds the sun at one angle instead of the world's sun |
-| Plain backdrop | #RRGGBB | Hides the skybox behind a flat colour |
+| Black backdrop | on/off | Hides the skybox; its fill light goes too, so raise Ambient fill |
 
 **Default** loads the FNS Studio values. Built-in presets: **FNS Studio**,
 **Shadow check** (raking key with shadows to read panel depth) and
-**Catalogue** (flat light on a plain backdrop for thumbnails). Save your own
+**Catalogue** (flat light from a fixed angle for thumbnails). Save your own
 setups as named presets; load, rename and delete them from the same screen.
 
 The plugin changes local rendering only, not gameplay or saved world data.

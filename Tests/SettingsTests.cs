@@ -39,14 +39,13 @@ public class SettingsTests
     [Fact]
     public void OutOfRangeValuesAreClamped()
     {
-        var settings = Settings.Parse("{ \"Current\": { \"KeyIntensity\": 9000, \"IndirectFill\": -3, \"Exposure\": 12, \"KeyAzimuth\": -30, \"KeyElevation\": 120, \"BackdropColor\": \"nope\" } }");
+        var settings = Settings.Parse("{ \"Current\": { \"KeyIntensity\": 9000, \"IndirectFill\": -3, \"Exposure\": 12, \"KeyAzimuth\": -30, \"KeyElevation\": 120 } }");
         var v = settings.Current;
         Assert.Equal(LightingValues.KeyMax, v.KeyIntensity);
         Assert.Equal(0f, v.IndirectFill);
         Assert.Equal(LightingValues.ExposureMax, v.Exposure);
         Assert.Equal(330f, v.KeyAzimuth);
         Assert.Equal(90f, v.KeyElevation);
-        Assert.Equal("#2A2E33", v.BackdropColor);
     }
 
     [Fact]
@@ -114,7 +113,7 @@ public class SettingsTests
         Assert.Equal(10f, v.KeyIntensity);
         Assert.Equal(2f, v.IndirectFill);
         Assert.Equal(0.85f, v.SkyboxBrightness);
-        Assert.False(v.SunDisc || v.Shadows || v.Bloom || v.EyeAdaptation || v.SunFlares || v.PlainBackdrop || v.FixedKeyDirection);
+        Assert.False(v.SunDisc || v.Shadows || v.Bloom || v.EyeAdaptation || v.SunFlares || v.BlackBackdrop || v.FixedKeyDirection);
     }
 
     [Fact]
@@ -126,21 +125,24 @@ public class SettingsTests
         Assert.Equal(("Zed", false), names.Last());
     }
 
-    [Theory]
-    [InlineData("#3584C4", 0x35, 0x84, 0xC4)]
-    [InlineData("e96512", 0xE9, 0x65, 0x12)]
-    public void ParsesColours(string text, byte r, byte g, byte b)
+    [Fact]
+    public void SameAsIgnoresSliderRounding()
     {
-        Assert.True(LightingValues.TryParseColor(text, out var rgb));
-        Assert.Equal((r, g, b), rgb);
-        Assert.Equal(text.TrimStart('#').ToUpperInvariant(), LightingValues.FormatColor(rgb).Substring(1));
+        var a = LightingValues.Default();
+        var b = a.Clone();
+        b.Ambient += 0.0004f;
+        Assert.True(a.SameAs(b));
+        b.Shadows = true;
+        Assert.False(a.SameAs(b));
     }
 
-    [Theory]
-    [InlineData("#12345")]
-    [InlineData("#GGGGGG")]
-    [InlineData(null)]
-    public void RejectsBadColours(string? text) => Assert.False(LightingValues.TryParseColor(text, out _));
+    [Fact]
+    public void OldBackdropFieldsAreIgnored()
+    {
+        var s = Settings.Parse("{ \"Current\": { \"PlainBackdrop\": true, \"BackdropColor\": \"#3A3F45\", \"KeyIntensity\": 12 } }");
+        Assert.Equal(12f, s.Current.KeyIntensity);
+        Assert.False(s.Current.BlackBackdrop);
+    }
 }
 
 public class SerializationTests
