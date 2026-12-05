@@ -1,9 +1,10 @@
 using System;
+using System.Linq;
 
 namespace Farvane.StudioLighting;
 
 /// <summary>
-/// Public switch for other FNS plugins (FNS Build Tools' radial menu). It is read by
+/// Public switch and presets for other FNS plugins (FNS Build Tools' radial menu). It is read by
 /// type name through reflection, so the caller needs no assembly reference and works
 /// when this plugin is not installed. Attached by <see cref="Plugin"/>; null when absent.
 /// </summary>
@@ -27,5 +28,27 @@ public static class StudioLightingBridge
         var plugin = _plugin ?? throw new InvalidOperationException("Studio lighting is not running.");
         plugin.Apply(!plugin.Enabled);
         return plugin.Status;
+    }
+
+    /// <summary>Built-in presets first, then the player's saved presets. Empty when absent.</summary>
+    public static string[] PresetNames => _plugin?.Presets.Select(p => p.Name).ToArray() ?? Array.Empty<string>();
+
+    /// <summary>Name of the preset in use, or null after manual changes.</summary>
+    public static string? ActivePreset => _plugin?.ActivePreset;
+
+    /// <summary>Loads a preset (turning studio lighting on if it is off) and returns the status text.</summary>
+    public static string ApplyPreset(string name)
+    {
+        var plugin = _plugin ?? throw new InvalidOperationException("Studio lighting is not running.");
+        try
+        {
+            plugin.LoadPreset(name);
+        }
+        catch (ArgumentException error)
+        {
+            throw new InvalidOperationException(error.Message);
+        }
+        if (!plugin.Enabled) plugin.Apply(true);
+        return name + ": " + plugin.Status;
     }
 }

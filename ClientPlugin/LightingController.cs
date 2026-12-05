@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
@@ -8,17 +9,17 @@ using Keen.VRage.Library.Diagnostics;
 namespace Farvane.StudioLighting;
 
 /// <summary>
-/// Reversible local-client studio profile for the known FNS skybox.
-/// Settings and Pulsar profile provide explicit opt-in; assets stay in Workshop.
+/// Reversible local-client studio lighting for any world. The values come from
+/// <see cref="LightingValues"/>; settings and the Pulsar profile provide explicit opt-in.
 /// </summary>
 internal sealed class LightingController : IDisposable
 {
     private const string Label = "[FNS Studio Lighting] ";
     internal const string OwnerId = "farvane.fns-studio-lighting";
-    private const float DirectionalLightIntensity = 10f;
-    private const float IndirectLightDiffuseFactor = 2.0f;
-    private const ulong AmbientLightColor = 0xFFC0C0C0UL;
-    private static readonly Guid FnsSkybox = new("121672c3-c988-4357-8883-4ec2983d9001");
+    internal const string Version = "1.1.0";
+    /// <summary>The build this release was checked on. Other builds load; a moved setting turns off alone.</summary>
+    internal const string ValidatedBuild = "4.0.0.3169";
+    private const string Waiting = "Waiting for a world to load";
     private const BindingFlags All = BindingFlags.Instance |
         BindingFlags.Public | BindingFlags.NonPublic;
     private Harmony? _harmony;
@@ -26,6 +27,8 @@ internal sealed class LightingController : IDisposable
     private object? _before;
     private object? _profile;
     private bool _applied;
+    private LightingValues _values;
+    private readonly HashSet<string> _unavailable = new();
 
     private bool _enabled;
     private bool _supported;
@@ -34,17 +37,23 @@ internal sealed class LightingController : IDisposable
     private object[]? _lastArgs;
     public string Status { get; private set; } = "Starting";
     public bool IsSupported => _supported;
+    /// <summary>The running renderer build, for the settings screen header.</summary>
+    public string? RunningBuild { get; private set; }
+    /// <summary>Settings this game build does not have; each one is skipped, the rest still apply.</summary>
+    public IReadOnlyCollection<string> Unavailable => _unavailable;
 
-    public LightingController(bool enabled = true)
+    public LightingController(bool enabled, LightingValues values)
     {
         _enabled = enabled;
+        _values = values.Clamped();
         try
         {
             var frameType = AccessTools.TypeByName("Keen.VRage.Render.Data.FrameSettingsConfiguration")
                 ?? throw new InvalidOperationException("Frame configuration type unavailable");
-            var version = frameType.Assembly.GetName().Version?.ToString();
-            if (version != "4.0.0.3169")
-                throw new InvalidOperationException("Supported renderer build: 4.0.0.3169; found " + version);
+            RunningBuild = frameType.Assembly.GetName().Version?.ToString();
+            if (RunningBuild != ValidatedBuild)
+                Log.Default.WriteLine(Label + "renderer " + RunningBuild + " differs from validated " + ValidatedBuild +
+                    "; settings that moved are skipped one by one");
             if (Harmony.HasAnyPatches("farvane.fns-studio-lighting-poc"))
                 throw new InvalidOperationException("Disable the experimental FNSStudioLightingPOC plugin and restart");
             if (_instance is not null)
@@ -78,9 +87,11 @@ internal sealed class LightingController : IDisposable
                 _harmony.Patch(method, prefix: new HarmonyMethod(
                     AccessTools.Method(typeof(LightingController), nameof(BeforeLeavingWorld))));
             }
+            SunOverride.Install(_harmony);
             _supported = true;
-            SetStatus(_enabled ? "Waiting for the FNS Design Range skybox" : "Disabled in settings");
-            Log.Default.WriteLine(Label + "READY v1.0.0; renderer=4.0.0.3169; lifecycle=disconnect+exit");
+            SetStatus(_enabled ? Waiting : "Disabled in settings");
+            Log.Default.WriteLine(Label + "READY v" + Version + "; renderer=" + RunningBuild +
+                "; lifecycle=disconnect+exit; keyDirection=" + (SunOverride.Available ? "on" : "off"));
         }
         catch (Exception ex)
         {
@@ -103,9 +114,18 @@ internal sealed class LightingController : IDisposable
             return;
         }
         if (!_supported) return;
-        SetStatus("Waiting for the FNS Design Range skybox");
+        SetStatus(Waiting);
         if (_lastPublisher is not null && _lastArgs is not null)
             HandlePublished(_lastPublisher, _lastArgs);
+    }
+
+    /// <summary>New values from a slider or preset. Applied at once if studio lighting is live.</summary>
+    public void SetValues(LightingValues values)
+    {
+        _values = values.Clamped();
+        if (!_enabled || !_supported || _conflict) return;
+        if (_applied) Reapply();
+        else if (_lastPublisher is not null && _lastArgs is not null) HandlePublished(_lastPublisher, _lastArgs);
     }
 
     private void SetStatus(string status)
@@ -130,6 +150,7 @@ internal sealed class LightingController : IDisposable
         controller._lastArgs = null;
         controller._conflict = false;
         controller.Restore("game " + __originalMethod.Name);
+        SunOverride.Release();
     }
 
     private static void OnFramePublished(object __instance)
@@ -174,26 +195,7 @@ internal sealed class LightingController : IDisposable
                 _lastPublisher = null;
                 _lastArgs = null;
                 if (Restore("environment no longer published"))
-                    SetStatus("Waiting for the FNS Design Range skybox");
-                return;
-            }
-            if (count != 1)
-            {
-                _conflict = false;
-                if (Restore("ambiguous environment publication"))
-                    SetStatus("Inactive: expected exactly one environment configuration");
-                return;
-            }
-
-            var environment = input?.GetType().GetProperty("Item")
-                ?.GetValue(input, new object[] { 0 });
-            var skybox = Member(environment, "Skybox");
-            var flare = Member(environment, "SunFlare");
-            if (!IsFnsSkybox(skybox) || flare is not null)
-            {
-                _conflict = false;
-                if (Restore("environment no longer matches FNS conditions"))
-                    SetStatus("Inactive: FNS Design Range skybox is not active");
+                    SetStatus(Waiting);
                 return;
             }
             if (_conflict) return;
@@ -223,30 +225,7 @@ internal sealed class LightingController : IDisposable
             }
 
             // Clone rather than modifying the engine's effective default object.
-            var profile = ShallowClone(active);
-            UpdateSection(profile, "Environment", section =>
-            {
-                Set(section, "SunDisc", false);
-                Set(section, "SunDiscIntensity", 0);
-                Set(section, "SkyboxBrightness", 0.85f);
-            });
-            UpdateSection(profile, "Light", section =>
-            {
-                // Keep a subtle key light for shape while neutral ambient fill
-                // reduces orientation-dependent hull color changes.
-                Set(section, "DirLightIntensity", DirectionalLightIntensity);
-                Set(section, "IndirectLightDiffuseFactor", IndirectLightDiffuseFactor);
-                UpdateSection(section, "AmbientLightColor", color =>
-                    Set(color, "PackedValue", AmbientLightColor));
-            });
-            UpdateSection(profile, "Shadow", section =>
-                Set(section, "EnableDirectionalLightShadows", false));
-            UpdateSection(profile, "PostProcess", section =>
-            {
-                Set(section, "EyeAdaptation", false);
-                Set(section, "Bloom", false);
-            });
-
+            var profile = BuildProfile(active, _values);
             var setter = FindFrameSetter(service);
             // Save originals only immediately before applying.
             _service = service;
@@ -257,10 +236,10 @@ internal sealed class LightingController : IDisposable
             _applied = true;
             setter.Invoke(service, new[] { profile });
             if (!ReferenceEquals(Member(service, "_activeFrameConfig"), profile))
-                throw new InvalidOperationException("Active frame readback differs from POC profile");
-            Log.Default.WriteLine(Label +
-                "APPLIED in memory (SunDisc=false, DirLightIntensity=10, IndirectLightDiffuseFactor=2.0, AmbientLightColor=#C0C0C0, shadows=false, eye adaptation=false, bloom=false)");
-            SetStatus("Applied: FNS studio lighting");
+                throw new InvalidOperationException("Active frame readback differs from studio profile");
+            ApplyKeyDirection();
+            Log.Default.WriteLine(Label + "APPLIED in memory: " + LightingValues.Describe(_values));
+            SetStatus(AppliedStatus());
         }
         catch (Exception ex)
         {
@@ -273,16 +252,102 @@ internal sealed class LightingController : IDisposable
         }
     }
 
-    private static bool IsFnsSkybox(object? skybox)
+    /// <summary>
+    /// Live edit: a fresh profile from the world baseline (never from our own active profile).
+    /// _profile is replaced before SetSettings so the frame observer sees our own object.
+    /// </summary>
+    private void Reapply()
     {
-        if (skybox is null) return false;
-        // Installed ResourceHandle<CubemapTextureAsset> has a Guid-by-reference
-        // constructor and value equality. Compare handles, never display strings.
-        var constructor = skybox.GetType().GetConstructor(All, null,
-            new[] { typeof(Guid).MakeByRefType() }, null)
-            ?? throw new InvalidOperationException("Skybox GUID handle constructor unavailable");
-        return skybox.Equals(constructor.Invoke(new object[] { FnsSkybox }));
+        try
+        {
+            if (_service is null || _before is null) return;
+            if (!ReferenceEquals(Member(_service, "_activeFrameConfig"), _profile))
+            {
+                Forget("active frame was replaced before a live edit");
+                _conflict = true;
+                SetStatus("Paused: another frame configuration replaced studio lighting. Toggle off/on to retry.");
+                return;
+            }
+            var profile = BuildProfile(_before, _values);
+            _profile = profile;
+            FindFrameSetter(_service).Invoke(_service, new[] { profile });
+            if (!ReferenceEquals(Member(_service, "_activeFrameConfig"), profile))
+                throw new InvalidOperationException("Active frame readback differs from studio profile");
+            ApplyKeyDirection();
+            SetStatus(AppliedStatus());
+        }
+        catch (Exception ex)
+        {
+            Log.Default.WriteLine(Label + "live edit failed: " + ex.GetType().Name + ": " + ex.Message);
+            if (Restore("live edit failed"))
+                SetStatus("Unavailable: live edit failed (" + ex.GetType().Name + "). Toggle off/on to retry.");
+            _supported = false;
+        }
     }
+
+    private string AppliedStatus() => _unavailable.Count == 0
+        ? "Applied: studio lighting"
+        : "Applied: studio lighting (not available in this build: " + string.Join(", ", _unavailable) + ")";
+
+    private void ApplyKeyDirection()
+    {
+        if (_values.FixedKeyDirection && SunOverride.Available) SunOverride.Set(_values.KeyAzimuth, _values.KeyElevation);
+        else SunOverride.Set(null, null);
+    }
+
+    /// <summary>One place maps values onto a clone of the world baseline. Each setting fails alone.</summary>
+    private object BuildProfile(object baseline, LightingValues v)
+    {
+        var profile = ShallowClone(baseline);
+        Optional("Environment", () => UpdateSection(profile, "Environment", section =>
+        {
+            Optional("SunDisc", () => Set(section, "SunDisc", v.SunDisc));
+            Optional("SkyboxBrightness", () => Set(section, "SkyboxBrightness", v.SkyboxBrightness));
+            Optional("HideSkybox", () => Set(section, "HideSkybox", v.PlainBackdrop));
+            if (v.PlainBackdrop && LightingValues.TryParseColor(v.BackdropColor, out var backdrop))
+                Optional("BackgroundColor", () => SetColor(section, "BackgroundColor", backdrop));
+        }));
+        Optional("Light", () => UpdateSection(profile, "Light", section =>
+        {
+            Optional("DirLightIntensity", () => Set(section, "DirLightIntensity", v.KeyIntensity));
+            Optional("IndirectLightDiffuseFactor", () => Set(section, "IndirectLightDiffuseFactor", v.IndirectFill));
+            Optional("AmbientLightColor", () => SetColor(section, "AmbientLightColor", (v.AmbientByte, v.AmbientByte, v.AmbientByte)));
+            Optional("Flares", () => Set(section, "Flares", v.SunFlares));
+        }));
+        Optional("Shadow", () => UpdateSection(profile, "Shadow", section =>
+            Optional("EnableDirectionalLightShadows", () => Set(section, "EnableDirectionalLightShadows", v.Shadows))));
+        Optional("PostProcess", () => UpdateSection(profile, "PostProcess", section =>
+        {
+            Optional("EyeAdaptation", () => Set(section, "EyeAdaptation", v.EyeAdaptation));
+            Optional("Bloom", () => Set(section, "Bloom", v.Bloom));
+            // Offset from the world's own exposure; Keen's range for the field is -5..5 EV.
+            Optional("LuminanceExposure", () =>
+            {
+                var world = Member(Member(baseline, "PostProcess"), "LuminanceExposure") as float? ?? 0f;
+                Set(section, "LuminanceExposure", Math.Clamp(world + v.Exposure, LightingValues.ExposureMin, LightingValues.ExposureMax));
+            });
+        }));
+        return profile;
+    }
+
+    private void Optional(string name, Action apply)
+    {
+        try
+        {
+            apply();
+        }
+        catch (Exception error)
+        {
+            // Only edits of our own clone run here, so skipping one never touches live state.
+            if (_unavailable.Add(name))
+                Log.Default.WriteLine(Label + "setting skipped (" + name + "): " + error.Message);
+        }
+    }
+
+    /// <summary>ColorSRGB.PackedValue holds R in the low byte (ABGR).</summary>
+    private static void SetColor(object section, string key, (byte R, byte G, byte B) rgb) =>
+        UpdateSection(section, key, color => Set(color, "PackedValue",
+            0xFF000000u | ((uint)rgb.B << 16) | ((uint)rgb.G << 8) | rgb.R));
 
     private static MethodInfo FindFrameSetter(object service) =>
         service.GetType().GetMethods(All).Single(m =>
@@ -305,7 +370,7 @@ internal sealed class LightingController : IDisposable
                 throw new InvalidOperationException("Original frame readback failed");
             Log.Default.WriteLine(Label + "RESTORED original frame settings: " + reason);
             Clear();
-            SetStatus(_enabled ? "Waiting for the FNS Design Range skybox" : "Disabled in settings");
+            SetStatus(_enabled ? Waiting : "Disabled in settings");
             return true;
         }
         catch (Exception ex)
@@ -325,6 +390,7 @@ internal sealed class LightingController : IDisposable
 
     private void Clear()
     {
+        SunOverride.Set(null, null);
         _service = null;
         _before = null;
         _profile = null;

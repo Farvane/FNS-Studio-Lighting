@@ -3,11 +3,13 @@
 param([Parameter(Mandatory = $true)][string]$Game2Path)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$version = '1.0.0'
+$version = '1.1.0'
 $game = (Resolve-Path -LiteralPath $Game2Path).ProviderPath
 $project = Join-Path $PSScriptRoot 'ClientPlugin\FNSStudioLighting.csproj'
 & dotnet build $project --configuration Release "-p:Game2Path=$game"
 if ($LASTEXITCODE -ne 0) { throw 'Companion build failed.' }
+& dotnet test (Join-Path $PSScriptRoot 'Tests\Tests.csproj') --nologo
+if ($LASTEXITCODE -ne 0) { throw 'Unit tests failed.' }
 $output = Join-Path $PSScriptRoot "artifacts\v$version"
 $null = New-Item -ItemType Directory -Path $output -Force
 $dll = Join-Path $PSScriptRoot 'ClientPlugin\bin\Release\net10.0\FNSStudioLighting.dll'
