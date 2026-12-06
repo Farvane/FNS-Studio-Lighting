@@ -107,6 +107,20 @@ internal static class StudioScene
         return new GridView(entity, string.IsNullOrWhiteSpace(name) ? "Grid" : name, centre, up, forward, (max - min).Length() * 0.5);
     }
 
+    /// <summary>
+    /// "Up" at a grid: against gravity (GravityEffectData.GravitySum, world space) on the grid or else the local character,
+    /// the grid's own up axis in zero-g.
+    /// </summary>
+    public static Vector3 UpAt(GridView grid)
+    {
+        foreach (var entity in new[] { grid.Grid, Entity("Character") })
+        {
+            if (entity is null || !entity.Data.TryGet<Keen.VRage.Core.Game.GameSystems.Gravity.GravityEffectData>(out var gravity)) continue;
+            if (gravity.GravitySum.LengthSquared() > 0.01f) return -Vector3.Normalize(gravity.GravitySum);
+        }
+        return grid.Up;
+    }
+
     /// <summary>The look-at orientation for a camera at <paramref name="from"/> facing <paramref name="to"/>, with <paramref name="up"/> kept up.</summary>
     public static Quaternion LookAt(Vector3D from, Vector3D to, Vector3 up)
     {

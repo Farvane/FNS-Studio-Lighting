@@ -11,7 +11,7 @@ using Keen.VRage.Render.EngineComponents;
 namespace Farvane.StudioLighting;
 
 /// <summary>
-/// Turntable capture: orbits the render camera around the looked-at grid (about your view's up axis, starting from
+/// Turntable capture: orbits the render camera around the looked-at grid (about the world's up there, starting from
 /// your current view: same distance and height) and saves one screenshot per step without the HUD, as the game's
 /// blueprint thumbnails do (MainRenderTarget.TakeScreenshotAsync, withoutUi). Your character is hidden meanwhile.
 /// The camera is always given back, also when a frame fails.
@@ -36,10 +36,10 @@ internal sealed class Turntable
             Safe(grid.Name) + " " + DateTime.Now.ToString("yyyy-MM-dd HHmmss", CultureInfo.InvariantCulture));
         Directory.CreateDirectory(folder);
 
-        // Orbit about the camera's own up axis through the grid's centre, starting from where the camera is now: the first
-        // frame is the current view and the horizon stays level (a grid's own up need not be the world's up).
+        // Orbit about the world's up at the grid (against gravity; the grid's own up in zero-g) through its centre, starting
+        // from where the camera is now: same distance and height, and the horizon stays level all the way round.
         var offset = start.Position - grid.Centre;
-        var cameraUp = Vector3.Normalize(Vector3.Transform(Vector3.UnitY, start.Orientation));
+        var cameraUp = StudioScene.UpAt(grid);
         var up = new Vector3D(cameraUp);
         var height = Vector3D.Dot(offset, up);
         var flat = offset - up * height;

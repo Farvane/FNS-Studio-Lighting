@@ -27,13 +27,17 @@ setups as named presets; load, rename and delete them from the same screen.
 
 Verified in game (2026-12-05): fill and rim lights (strength 5 at about 20 m is
 bright; the scale was halved after the test), A/B from the screen and the Build
-Tools radial, the world preset applied on load, and a 12-frame turntable.
+Tools radial, the world preset applied on load (the world's save info arrives about 30 s after
+the environment, so the plugin retries for a minute), and a 12-frame turntable
+with a level orbit. Captures are PNGs at screen resolution, about 7 MB each, in
+`Pictures\FNS Turntable` (which OneDrive syncs when it backs up Pictures).
 
 **A/B compare** flips between two chosen presets (from the screen, or from
 FNS Build Tools' radial Lighting ring). **This world** remembers a preset for
 the loaded world, told apart by its persistent id: each time that world loads,
 the preset loads and studio lighting turns on. **Turntable** orbits the camera
-around the grid you look at, from your current distance and height, and saves
+around the grid you look at, about the world's up there (against gravity; the
+grid's own up in zero-g), from your current distance and height, and saves
 12-72 screenshots without the HUD to `Pictures\FNS Turntable`; your character
 is hidden meanwhile and the camera is given back at the end.
 
