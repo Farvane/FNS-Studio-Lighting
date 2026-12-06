@@ -40,11 +40,7 @@ public sealed class Plugin : IPlugin, IDisposable
             _settings = LoadOrReset(_configFile);
             _controller = new LightingController(_settings.Enabled, _settings.Current);
             // The environment publishes when a world loads: check for that world's preset on the UI thread.
-            _controller.EnvironmentReady = () =>
-            {
-                if (System.Threading.Interlocked.Exchange(ref _worldCheckQueued, 1) == 0)
-                    Avalonia.Threading.Dispatcher.UIThread.Post(CheckWorld);
-            };
+            _controller.EnvironmentReady = QueueWorldCheck;
         }
         catch (Exception error)
         {
@@ -168,7 +164,14 @@ public sealed class Plugin : IPlugin, IDisposable
         return preset is null ? "\"" + world.Name + "\" no longer picks a preset" : "\"" + world.Name + "\" will load " + preset + " when it loads";
     }
 
-    /// <summary>When a new world loads, applies its preset (studio lighting turns on).</summary>
+    /// <summary>Runs on the renderer's publishing thread (never in the constructor): one world check queued at a time.</summary>
+    private void QueueWorldCheck()
+    {
+        if (System.Threading.Interlocked.Exchange(ref _worldCheckQueued, 1) == 0)
+            Avalonia.Threading.Dispatcher.UIThread.Post(CheckWorld);
+    }
+
+        /// <summary>When a new world loads, applies its preset (studio lighting turns on).</summary>
     private void CheckWorld()
     {
         System.Threading.Interlocked.Exchange(ref _worldCheckQueued, 0);
