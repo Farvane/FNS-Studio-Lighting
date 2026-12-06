@@ -1,6 +1,6 @@
 # \[FNS\] GRIDWORX - Studio Lighting
 
-**v1.1.0**: optional Pulsar Modern client plugin for Space Engineers 2.
+**v1.2.0**: optional Pulsar Modern client plugin for Space Engineers 2.
 
 Applies neutral studio lighting in any world. The default **FNS Studio** profile
 turns the sun disc off and uses a subdued directional key with neutral ambient
@@ -17,11 +17,21 @@ The settings screen adjusts every part of it live:
 | Sun disc, sun flares, shadows, bloom, eye adaptation | on/off | The matching renderer feature |
 | Fixed key-light direction | azimuth 0-359°, elevation ±90° | Holds the sun at one angle instead of the world's sun |
 | Black backdrop | on/off | Hides the skybox; its fill light goes too, so raise Ambient fill |
+| Fill light | 0-10 (0 = off) | A plugin point light just above the camera that follows the view |
+| Rim light | 0-10 (0 = off) | A plugin point light behind the grid you look at, on the far side from you |
 
 **Default** loads the FNS Studio values. Built-in presets: **FNS Studio**,
 **Shadow check** (raking key with shadows to read panel depth) and
 **Catalogue** (flat light from a fixed angle for thumbnails). Save your own
 setups as named presets; load, rename and delete them from the same screen.
+
+**A/B compare** flips between two chosen presets (from the screen, or from
+FNS Build Tools' radial Lighting ring). **This world** remembers a preset for
+the loaded world, told apart by its persistent id: each time that world loads,
+the preset loads and studio lighting turns on. **Turntable** orbits the camera
+around the grid you look at, from your current distance and height, and saves
+12-72 screenshots without the HUD to `Pictures\FNS Turntable`; your character
+is hidden meanwhile and the camera is given back at the end.
 
 The plugin changes local rendering only, not gameplay or saved world data.
 Planets can blend their own lighting over these values near the surface.
