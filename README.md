@@ -25,6 +25,10 @@ The settings screen adjusts every part of it live:
 **Catalogue** (flat light from a fixed angle for thumbnails). Save your own
 setups as named presets; load, rename and delete them from the same screen.
 
+Verified in game (2026-12-05): fill and rim lights (strength 5 at about 20 m is
+bright; the scale was halved after the test), A/B from the screen and the Build
+Tools radial, the world preset applied on load, and a 12-frame turntable.
+
 **A/B compare** flips between two chosen presets (from the screen, or from
 FNS Build Tools' radial Lighting ring). **This world** remembers a preset for
 the loaded world, told apart by its persistent id: each time that world loads,

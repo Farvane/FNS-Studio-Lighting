@@ -11,7 +11,7 @@ using Keen.VRage.Render.EngineComponents;
 namespace Farvane.StudioLighting;
 
 /// <summary>
-/// Turntable capture: orbits the render camera around the looked-at grid (about the grid's up axis, starting from
+/// Turntable capture: orbits the render camera around the looked-at grid (about your view's up axis, starting from
 /// your current view: same distance and height) and saves one screenshot per step without the HUD, as the game's
 /// blueprint thumbnails do (MainRenderTarget.TakeScreenshotAsync, withoutUi). Your character is hidden meanwhile.
 /// The camera is always given back, also when a frame fails.
@@ -36,9 +36,11 @@ internal sealed class Turntable
             Safe(grid.Name) + " " + DateTime.Now.ToString("yyyy-MM-dd HHmmss", CultureInfo.InvariantCulture));
         Directory.CreateDirectory(folder);
 
-        // Orbit frame: the grid's up axis, its forward as azimuth zero; start from where the camera is now.
+        // Orbit about the camera's own up axis through the grid's centre, starting from where the camera is now: the first
+        // frame is the current view and the horizon stays level (a grid's own up need not be the world's up).
         var offset = start.Position - grid.Centre;
-        var up = new Vector3D(grid.Up);
+        var cameraUp = Vector3.Normalize(Vector3.Transform(Vector3.UnitY, start.Orientation));
+        var up = new Vector3D(cameraUp);
         var height = Vector3D.Dot(offset, up);
         var flat = offset - up * height;
         var radius = flat.Length();
@@ -51,7 +53,7 @@ internal sealed class Turntable
         StudioScene.HideCharacter(true);
         var timer = new DispatcherTimer { Interval = Settle };
         object? pending = null;
-        string? temp = null;
+        FileHandleWritable? handle = null;
         var shotStarted = DateTime.UtcNow;
         void Finish(string message)
         {
@@ -74,7 +76,7 @@ internal sealed class Turntable
             var angle = 2 * Math.PI * i / frames;
             var at = grid.Centre + up * height + (axisX * Math.Cos(angle) + axisY * Math.Sin(angle)) * radius;
             camera.SetNextTransitionNonSmooth();
-            camera.SetTransformOverride(new WorldTransform(at, StudioScene.LookAt(at, grid.Centre, grid.Up)));
+            camera.SetTransformOverride(new WorldTransform(at, StudioScene.LookAt(at, grid.Centre, cameraUp)));
         }
         Aim(0);
         timer.Tick += (_, _) =>
@@ -85,10 +87,9 @@ internal sealed class Turntable
                 {
                     // The camera has settled on this frame's pose: capture it.
                     var name = "fns-turntable-" + Guid.NewGuid().ToString("N") + ".png";
-                    var handle = FileSystem.Temp.GetFileHandleWritable(name);
-                    temp = handle.GetAbsolutePath();
+                    handle = FileSystem.Temp.GetFileHandleWritable(name);
                     pending = RenderEngineComponent.Instance.RenderContracts.GetMainTarget()
-                        .TakeScreenshotAsync(handle, null, null, withoutUi: true, awaitWrite: true);
+                        .TakeScreenshotAsync(handle.Value, null, null, withoutUi: true, awaitWrite: true);
                     shotStarted = DateTime.UtcNow;
                     timer.Interval = TimeSpan.FromMilliseconds(50);
                     return;
@@ -100,6 +101,8 @@ internal sealed class Turntable
                 }
                 pending = null;
                 var target = Path.Combine(folder, "frame_" + frame.ToString("000", CultureInfo.InvariantCulture) + ".png");
+                // GetAbsolutePath throws until the file exists, so resolve it only now.
+                var temp = handle is { } h && h.Exists() ? h.GetAbsolutePath() : null;
                 if (temp is not null && File.Exists(temp)) File.Move(temp, target, overwrite: true);
                 else Log.Default.WriteLine(Label + "Turntable: frame " + frame + " produced no file");
                 frame++;

@@ -19,7 +19,7 @@ internal sealed class ExtraLights : IDisposable
 {
     private const string Label = "[FNS Studio Lighting] ";
     /// <summary>Radiant intensity per slider step (calibrated in game, see README).</summary>
-    internal const float IntensityPerStep = 4000f;
+    internal const float IntensityPerStep = 2000f;
 
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(33) };
     private (RootEntity Root, PointLightEntity Light)? _fill, _rim;

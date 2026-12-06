@@ -26,6 +26,8 @@ public sealed class Plugin : IPlugin, IDisposable
     private readonly Turntable _turntable = new();
     private string? _worldId;
     private int _worldCheckQueued;
+    private int _worldRetries;
+    private object? _worldSession;
 
     /// <summary>Problems found while loading settings, shown once on the settings screen.</summary>
     internal List<string> LoadWarnings { get; } = new();
@@ -161,6 +163,7 @@ public sealed class Plugin : IPlugin, IDisposable
         var world = StudioScene.World() ?? throw new InvalidOperationException("Load a world first");
         Commit(_settings.WithWorldPreset(world.Id, world.Name, preset));
         _worldId = world.Id;
+        _worldSession = StudioScene.Client;
         return preset is null ? "\"" + world.Name + "\" no longer picks a preset" : "\"" + world.Name + "\" will load " + preset + " when it loads";
     }
 
@@ -168,7 +171,11 @@ public sealed class Plugin : IPlugin, IDisposable
     private void QueueWorldCheck()
     {
         if (System.Threading.Interlocked.Exchange(ref _worldCheckQueued, 1) == 0)
-            Avalonia.Threading.Dispatcher.UIThread.Post(CheckWorld);
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                _worldRetries = 0;
+                CheckWorld();
+            });
     }
 
         /// <summary>When a new world loads, applies its preset (studio lighting turns on).</summary>
@@ -178,8 +185,27 @@ public sealed class Plugin : IPlugin, IDisposable
         try
         {
             UpdateLights();
-            if (StudioScene.World() is not { } world || world.Id == _worldId) return;
+            if (StudioScene.World() is not { } world)
+            {
+                // The environment publishes before the world's save info replicates: look again shortly.
+                if (_worldRetries++ < 60)
+                {
+                    var retry = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                    retry.Tick += (_, _) =>
+                    {
+                        retry.Stop();
+                        CheckWorld();
+                    };
+                    retry.Start();
+                }
+                return;
+            }
+            _worldRetries = 0;
+            // The same world loaded again is a new session: apply its preset again.
+            var session = StudioScene.Client;
+            if (world.Id == _worldId && ReferenceEquals(session, _worldSession)) return;
             _worldId = world.Id;
+            _worldSession = session;
             if (!_settings.WorldPresets.TryGetValue(world.Id, out var choice)) return;
             if (!_settings.HasPreset(choice.Preset))
             {
