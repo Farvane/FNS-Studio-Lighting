@@ -17,6 +17,7 @@ public sealed class LightingValues
     public const float ExposureMin = -5f;
     public const float ExposureMax = 5f;
     public const float SkyboxMax = 2f;
+    public const float ExtraLightMax = 10f;
 
     /// <summary>Directional (sun) light intensity. Vanilla uses 150.</summary>
     public float KeyIntensity { get; set; } = 10f;
@@ -44,6 +45,11 @@ public sealed class LightingValues
     /// <summary>Degrees above the horizon.</summary>
     public float KeyElevation { get; set; } = 35f;
 
+    /// <summary>Fill light at the camera, 0 (off) to 10. A plugin point light that follows the view.</summary>
+    public float FillLight { get; set; }
+    /// <summary>Rim light behind the looked-at grid, 0 (off) to 10: outlines its silhouette against the background.</summary>
+    public float RimLight { get; set; }
+
     /// <summary>The tuned v1.0 studio profile.</summary>
     public static LightingValues Default() => new();
 
@@ -60,6 +66,8 @@ public sealed class LightingValues
         c.Exposure = Clamp(c.Exposure, ExposureMin, ExposureMax, 0f);
         c.KeyAzimuth = Wrap(c.KeyAzimuth);
         c.KeyElevation = Clamp(c.KeyElevation, -90, 90, 35f);
+        c.FillLight = Clamp(c.FillLight, 0, ExtraLightMax, 0f);
+        c.RimLight = Clamp(c.RimLight, 0, ExtraLightMax, 0f);
         return c;
     }
 
@@ -71,7 +79,8 @@ public sealed class LightingValues
             Near(SkyboxBrightness, other.SkyboxBrightness) && Near(Exposure, other.Exposure) && SunDisc == other.SunDisc &&
             SunFlares == other.SunFlares && Shadows == other.Shadows && Bloom == other.Bloom && EyeAdaptation == other.EyeAdaptation &&
             BlackBackdrop == other.BlackBackdrop && FixedKeyDirection == other.FixedKeyDirection &&
-            Near(KeyAzimuth, other.KeyAzimuth) && Near(KeyElevation, other.KeyElevation);
+            Near(KeyAzimuth, other.KeyAzimuth) && Near(KeyElevation, other.KeyElevation) &&
+            Near(FillLight, other.FillLight) && Near(RimLight, other.RimLight);
     }
 
     /// <summary>Grey level as an sRGB byte for the ambient colour.</summary>
@@ -79,10 +88,11 @@ public sealed class LightingValues
     public byte AmbientByte => (byte)Math.Round(Clamp(Ambient, 0, 1, 0) * 255);
 
     public static string Describe(LightingValues v) => string.Format(CultureInfo.InvariantCulture,
-        "key={0:0.#} ambient={1:0.00} indirect={2:0.00} skybox={3:0.00} exposure={4:+0.0;-0.0;0} sunDisc={5} flares={6} shadows={7} bloom={8} eyeAdaptation={9} backdrop={10} keyDirection={11}",
+        "key={0:0.#} ambient={1:0.00} indirect={2:0.00} skybox={3:0.00} exposure={4:+0.0;-0.0;0} sunDisc={5} flares={6} shadows={7} bloom={8} eyeAdaptation={9} backdrop={10} keyDirection={11} fill={12:0.#} rim={13:0.#}",
         v.KeyIntensity, v.Ambient, v.IndirectFill, v.SkyboxBrightness, v.Exposure, v.SunDisc, v.SunFlares, v.Shadows,
         v.Bloom, v.EyeAdaptation, v.BlackBackdrop ? "black" : "skybox",
-        v.FixedKeyDirection ? v.KeyAzimuth.ToString("0", CultureInfo.InvariantCulture) + "/" + v.KeyElevation.ToString("0", CultureInfo.InvariantCulture) : "world");
+        v.FixedKeyDirection ? v.KeyAzimuth.ToString("0", CultureInfo.InvariantCulture) + "/" + v.KeyElevation.ToString("0", CultureInfo.InvariantCulture) : "world",
+        v.FillLight, v.RimLight);
 
     private static float Clamp(float value, float min, float max, float fallback) =>
         float.IsFinite(value) ? Math.Clamp(value, min, max) : fallback;

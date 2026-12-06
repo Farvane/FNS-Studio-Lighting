@@ -24,6 +24,11 @@ public sealed class Settings
     /// <summary>Name of the preset last loaded or saved, for display only.</summary>
     public string? ActivePreset { get; set; } = BuiltInPresets.Studio;
     public SortedDictionary<string, LightingValues> Presets { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>The two presets the A/B toggle flips between.</summary>
+    public string? CompareA { get; set; }
+    public string? CompareB { get; set; }
+    /// <summary>Preset to apply when a world loads, by the world's persistent id.</summary>
+    public SortedDictionary<string, WorldChoice> WorldPresets { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
@@ -58,6 +63,19 @@ public sealed class Settings
                 if (values is not null) settings.Presets[key] = values;
             }
         }
+        if (root.TryGetProperty(nameof(CompareA), out var a) && a.ValueKind == JsonValueKind.String) settings.CompareA = NormalizeName(a.GetString());
+        if (root.TryGetProperty(nameof(CompareB), out var b) && b.ValueKind == JsonValueKind.String) settings.CompareB = NormalizeName(b.GetString());
+        if (root.TryGetProperty(nameof(WorldPresets), out var worlds) && worlds.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var world in worlds.EnumerateObject())
+            {
+                if (world.Value.ValueKind != JsonValueKind.Object) continue;
+                var preset = world.Value.TryGetProperty(nameof(WorldChoice.Preset), out var p) && p.ValueKind == JsonValueKind.String ? NormalizeName(p.GetString()) : "";
+                var name = world.Value.TryGetProperty(nameof(WorldChoice.World), out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() ?? "" : "";
+                if (world.Name.Length > 0 && preset.Length > 0) settings.WorldPresets[world.Name] = new WorldChoice(preset, name);
+                else warnings?.Add("Skipped the world preset for " + world.Name + ": no preset name");
+            }
+        }
         return settings;
     }
 
@@ -76,8 +94,11 @@ public sealed class Settings
             Enabled = Enabled,
             Current = Current.Clone(),
             ActivePreset = ActivePreset,
+            CompareA = CompareA,
+            CompareB = CompareB,
         };
         foreach (var (name, values) in Presets) copy.Presets[name] = values.Clone();
+        foreach (var (id, choice) in WorldPresets) copy.WorldPresets[id] = choice;
         return copy;
     }
 
@@ -115,6 +136,10 @@ public sealed class Settings
         copy.Presets.Remove(source);
         copy.Presets[target] = values.Clone();
         if (string.Equals(copy.ActivePreset, source, StringComparison.OrdinalIgnoreCase)) copy.ActivePreset = target;
+        if (string.Equals(copy.CompareA, source, StringComparison.OrdinalIgnoreCase)) copy.CompareA = target;
+        if (string.Equals(copy.CompareB, source, StringComparison.OrdinalIgnoreCase)) copy.CompareB = target;
+        foreach (var (id, choice) in copy.WorldPresets.ToList())
+            if (string.Equals(choice.Preset, source, StringComparison.OrdinalIgnoreCase)) copy.WorldPresets[id] = choice with { Preset = target };
         return copy;
     }
 
@@ -129,6 +154,45 @@ public sealed class Settings
         var copy = Clone();
         copy.Current = values.Clamped();
         copy.ActivePreset = BuiltInPresets.All.FirstOrDefault(p => string.Equals(p.Name, key, StringComparison.OrdinalIgnoreCase)).Name ?? key;
+        return copy;
+    }
+
+    public bool HasPreset(string? name) => BuiltInPresets.IsBuiltIn(name) || Presets.ContainsKey(NormalizeName(name));
+
+    /// <summary>Copy with the A/B pair set; both must be existing presets and different.</summary>
+    public Settings WithCompare(string? a, string? b)
+    {
+        var first = NormalizeName(a);
+        var second = NormalizeName(b);
+        if (!HasPreset(first) || !HasPreset(second)) throw new ArgumentException("Choose two existing presets for A and B");
+        if (string.Equals(first, second, StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("A and B are the same preset");
+        var copy = Clone();
+        copy.CompareA = first;
+        copy.CompareB = second;
+        return copy;
+    }
+
+    /// <summary>The preset the A/B toggle loads next: B while A is active, otherwise A.</summary>
+    public string NextCompare()
+    {
+        if (CompareA is not { } a || CompareB is not { } b || !HasPreset(a) || !HasPreset(b))
+            throw new ArgumentException("Choose the A and B presets on the Studio Lighting screen first");
+        return string.Equals(ActivePreset, a, StringComparison.OrdinalIgnoreCase) ? b : a;
+    }
+
+    /// <summary>Copy that applies <paramref name="preset"/> whenever world <paramref name="id"/> loads; null forgets it.</summary>
+    public Settings WithWorldPreset(string id, string world, string? preset)
+    {
+        if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("No world is loaded");
+        var copy = Clone();
+        if (preset is null)
+        {
+            copy.WorldPresets.Remove(id);
+            return copy;
+        }
+        var key = NormalizeName(preset);
+        if (!HasPreset(key)) throw new ArgumentException("No preset named " + key);
+        copy.WorldPresets[id] = new WorldChoice(key, world);
         return copy;
     }
 
@@ -166,3 +230,7 @@ public sealed class Settings
         return candidate;
     }
 }
+
+/// <param name="Preset">Preset applied when the world loads.</param>
+/// <param name="World">The world's save name when it was chosen, for display.</param>
+public sealed record WorldChoice(string Preset, string World);

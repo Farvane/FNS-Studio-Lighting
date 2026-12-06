@@ -22,6 +22,10 @@ public sealed class Plugin : IPlugin, IDisposable
     private Settings _settings = new();
     private readonly LightingController? _controller;
     private readonly string? _startupError;
+    private ExtraLights? _lights;
+    private readonly Turntable _turntable = new();
+    private string? _worldId;
+    private int _worldCheckQueued;
 
     /// <summary>Problems found while loading settings, shown once on the settings screen.</summary>
     internal List<string> LoadWarnings { get; } = new();
@@ -35,6 +39,12 @@ public sealed class Plugin : IPlugin, IDisposable
             _configFile = Path.Combine(directory, "settings.json");
             _settings = LoadOrReset(_configFile);
             _controller = new LightingController(_settings.Enabled, _settings.Current);
+            // The environment publishes when a world loads: check for that world's preset on the UI thread.
+            _controller.EnvironmentReady = () =>
+            {
+                if (System.Threading.Interlocked.Exchange(ref _worldCheckQueued, 1) == 0)
+                    Avalonia.Threading.Dispatcher.UIThread.Post(CheckWorld);
+            };
         }
         catch (Exception error)
         {
@@ -105,7 +115,87 @@ public sealed class Plugin : IPlugin, IDisposable
         next.Enabled = enabled;
         Commit(next);
         _controller!.SetEnabled(enabled);
+        UpdateLights();
     }
+
+    // ---- v1.2: fill/rim lights, A/B compare, per-world presets, turntable ----
+
+    internal string? LightsProblem => _lights?.Problem;
+
+    /// <summary>Plugin point lights follow the current values while studio lighting is on (created on first use, UI thread).</summary>
+    private void UpdateLights()
+    {
+        var v = _settings.Current;
+        if (_lights is null && (!_settings.Enabled || v.FillLight <= 0 && v.RimLight <= 0)) return;
+        try
+        {
+            _lights ??= new ExtraLights();
+            _lights.Set(_settings.Enabled, v.FillLight, v.RimLight);
+        }
+        catch (Exception error)
+        {
+            Log.Default.WriteLine(Label + "Extra lights failed: " + error);
+        }
+    }
+
+    internal string? CompareA => _settings.CompareA;
+    internal string? CompareB => _settings.CompareB;
+
+    internal void SetCompare(string? a, string? b) => Commit(_settings.WithCompare(a, b));
+
+    /// <summary>Loads B while A is in use, otherwise A; turns studio lighting on.</summary>
+    internal string ToggleCompare()
+    {
+        var next = _settings.NextCompare();
+        LoadPreset(next);
+        if (!Enabled) Apply(true);
+        return next + (string.Equals(next, _settings.CompareA, StringComparison.OrdinalIgnoreCase) ? " (A)" : " (B)");
+    }
+
+    /// <summary>The loaded world (id, save name) and its chosen preset, if any.</summary>
+    internal (string Id, string Name, string? Preset)? World()
+    {
+        if (StudioScene.World() is not { } world) return null;
+        return (world.Id, world.Name, _settings.WorldPresets.TryGetValue(world.Id, out var choice) ? choice.Preset : null);
+    }
+
+    /// <summary>Remembers <paramref name="preset"/> (null forgets) for the loaded world.</summary>
+    internal string SetWorldPreset(string? preset)
+    {
+        var world = StudioScene.World() ?? throw new InvalidOperationException("Load a world first");
+        Commit(_settings.WithWorldPreset(world.Id, world.Name, preset));
+        _worldId = world.Id;
+        return preset is null ? "\"" + world.Name + "\" no longer picks a preset" : "\"" + world.Name + "\" will load " + preset + " when it loads";
+    }
+
+    /// <summary>When a new world loads, applies its preset (studio lighting turns on).</summary>
+    private void CheckWorld()
+    {
+        System.Threading.Interlocked.Exchange(ref _worldCheckQueued, 0);
+        try
+        {
+            UpdateLights();
+            if (StudioScene.World() is not { } world || world.Id == _worldId) return;
+            _worldId = world.Id;
+            if (!_settings.WorldPresets.TryGetValue(world.Id, out var choice)) return;
+            if (!_settings.HasPreset(choice.Preset))
+            {
+                Log.Default.WriteLine(Label + "World preset " + choice.Preset + " for " + world.Name + " no longer exists");
+                return;
+            }
+            LoadPreset(choice.Preset);
+            if (!Enabled) Apply(true);
+            Log.Default.WriteLine(Label + "World " + world.Name + ": applied preset " + choice.Preset);
+        }
+        catch (Exception error)
+        {
+            Log.Default.WriteLine(Label + "World preset check failed: " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
+    internal bool TurntableRunning => _turntable.Running;
+
+    internal string StartTurntable(int frames, Action<string> report) => _turntable.Start(frames, report);
 
     /// <summary>Live preview: applies at once, saved by <see cref="SaveCurrent"/> or any preset action.</summary>
     internal void Preview(LightingValues values)
@@ -114,6 +204,7 @@ public sealed class Plugin : IPlugin, IDisposable
         _settings.Current = values.Clamped();
         _settings.ActivePreset = null;
         _controller!.SetValues(_settings.Current);
+        UpdateLights();
     }
 
     internal void SaveCurrent() => Commit(_settings.Clone());
@@ -123,6 +214,7 @@ public sealed class Plugin : IPlugin, IDisposable
         var next = _settings.WithLoadedPreset(name);
         Commit(next);
         _controller!.SetValues(next.Current);
+        UpdateLights();
         return next.Current.Clone();
     }
 
@@ -147,6 +239,7 @@ public sealed class Plugin : IPlugin, IDisposable
     public void Dispose()
     {
         StudioLightingBridge.Detach(this);
+        _lights?.Dispose();
         _controller?.Dispose();
     }
 }

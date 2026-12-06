@@ -16,7 +16,7 @@ internal sealed class LightingController : IDisposable
 {
     private const string Label = "[FNS Studio Lighting] ";
     internal const string OwnerId = "farvane.fns-studio-lighting";
-    internal const string Version = "1.1.0";
+    internal const string Version = "1.2.0";
     /// <summary>The build this release was checked on. Other builds load; a moved setting turns off alone.</summary>
     internal const string ValidatedBuild = "4.0.0.3169";
     private const string Waiting = "Waiting for a world to load";
@@ -41,6 +41,8 @@ internal sealed class LightingController : IDisposable
     public string? RunningBuild { get; private set; }
     /// <summary>Settings this game build does not have; each one is skipped, the rest still apply.</summary>
     public IReadOnlyCollection<string> Unavailable => _unavailable;
+    /// <summary>Called (on the publishing thread) whenever a world's environment is published: a world is loading or loaded.</summary>
+    public Action? EnvironmentReady { get; set; }
 
     public LightingController(bool enabled, LightingValues values)
     {
@@ -197,6 +199,14 @@ internal sealed class LightingController : IDisposable
                 if (Restore("environment no longer published"))
                     SetStatus(Waiting);
                 return;
+            }
+            try
+            {
+                EnvironmentReady?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                Log.Default.WriteLine(Label + "world hook failed: " + ex.GetType().Name);
             }
             if (_conflict) return;
             var service = GetService(publisher);

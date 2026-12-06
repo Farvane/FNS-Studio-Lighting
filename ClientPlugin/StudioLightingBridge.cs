@@ -36,6 +36,23 @@ public static class StudioLightingBridge
     /// <summary>Name of the preset in use, or null after manual changes.</summary>
     public static string? ActivePreset => _plugin?.ActivePreset;
 
+    /// <summary>True when an A/B preset pair is chosen (v1.2).</summary>
+    public static bool CompareReady => _plugin is { CompareA: not null, CompareB: not null };
+
+    /// <summary>Flips between the A and B presets and returns the preset now in use (v1.2).</summary>
+    public static string ToggleCompare()
+    {
+        var plugin = _plugin ?? throw new InvalidOperationException("Studio lighting is not running.");
+        try
+        {
+            return "Compare: " + plugin.ToggleCompare();
+        }
+        catch (ArgumentException error)
+        {
+            throw new InvalidOperationException(error.Message);
+        }
+    }
+
     /// <summary>Loads a preset (turning studio lighting on if it is off) and returns the status text.</summary>
     public static string ApplyPreset(string name)
     {

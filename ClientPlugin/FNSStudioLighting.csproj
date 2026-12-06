@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>FNSStudioLighting</AssemblyName>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Authors>Farvane Naval Systems</Authors>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
@@ -11,7 +11,7 @@
     <PackageReference Include="Lib.Harmony" Version="2.4.2" />
   </ItemGroup>
   <ItemGroup>
-    <GameReference Include="Avalonia.Base;Avalonia.Controls;Game2.Client;Game2.Simulation;VRage.Core;VRage.Library;VRage.UI;VRage.UI.Shared;VRage.Input;VRage.DCS" />
+    <GameReference Include="Avalonia.Base;Avalonia.Controls;Game2.Client;Game2.Simulation;VRage.Core;VRage.Library;VRage.UI;VRage.UI.Shared;VRage.Input;VRage.DCS;VRage.Render;VRage.Game;VRage.Core.Game" />
     <Reference Include="@(GameReference)">
       <HintPath>$(Game2Path)/%(Identity).dll</HintPath>
       <Private>false</Private>

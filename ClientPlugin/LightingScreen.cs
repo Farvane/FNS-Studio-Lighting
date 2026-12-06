@@ -42,7 +42,11 @@ internal sealed class LightingScreen : ScreenView
     private readonly TextBox _presetName = new() { Width = 260, Watermark = "Preset name", MaxLength = Settings.MaxPresetNameLength };
     private readonly StackPanel _savedPresets = new() { Spacing = 6 };
 
-    private readonly SliderRow _key, _ambient, _indirect, _skybox, _exposure, _azimuth, _elevation;
+    private readonly SliderRow _key, _ambient, _indirect, _skybox, _exposure, _azimuth, _elevation, _fill, _rim;
+    private readonly ComboBox _compareA = new() { Width = 200 };
+    private readonly ComboBox _compareB = new() { Width = 200 };
+    private readonly TextBlock _world = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly ComboBox _frames = new() { Width = 120, ItemsSource = new[] { 12, 24, 36, 72 }, SelectedIndex = 1 };
     private readonly CheckBox _sunDisc = new() { Content = "Sun disc" };
     private readonly CheckBox _flares = new() { Content = "Sun flares" };
     private readonly CheckBox _shadows = new() { Content = "Directional shadows" };
@@ -65,6 +69,46 @@ internal sealed class LightingScreen : ScreenView
         _exposure = Slider("Exposure (EV)", LightingValues.ExposureMin, LightingValues.ExposureMax, 0.1);
         _azimuth = Slider("Key azimuth", 0, 359, 1);
         _elevation = Slider("Key elevation", -90, 90, 1);
+        _fill = Slider("Fill light (camera)", 0, LightingValues.ExtraLightMax, 0.1);
+        _rim = Slider("Rim light (behind grid)", 0, LightingValues.ExtraLightMax, 0.1);
+
+        var setPair = new Button { Content = "Set A/B" };
+        setPair.Click += (_, _) => Run(() =>
+        {
+            Plugin()!.SetCompare(_compareA.SelectedItem as string, _compareB.SelectedItem as string);
+            return "A/B pair: " + _compareA.SelectedItem + " / " + _compareB.SelectedItem + ". Toggle here or from the Build Tools radial.";
+        });
+        var toggle = new Button { Content = "Toggle A/B" };
+        toggle.Click += (_, _) => Run(() =>
+        {
+            var now = Plugin()!.ToggleCompare();
+            Show(Plugin()!.Current);
+            return "Now showing " + now + ".";
+        });
+        var useHere = new Button { Content = "Load the preset in use in this world" };
+        useHere.Click += (_, _) => Run(() =>
+        {
+            var preset = Plugin()!.ActivePreset ?? throw new InvalidOperationException("Load or save a preset first (custom values have no name).");
+            var text = Plugin()!.SetWorldPreset(preset);
+            RefreshWorld();
+            return text;
+        });
+        var forget = new Button { Content = "Forget" };
+        forget.Click += (_, _) => Run(() =>
+        {
+            var text = Plugin()!.SetWorldPreset(null);
+            RefreshWorld();
+            return text;
+        });
+        var capture = new Button { Content = "Capture turntable" };
+        capture.Click += (_, _) =>
+        {
+            if (Plugin() is not { } plugin) return;
+            var frames = _frames.SelectedItem is int n ? n : 24;
+            // Close first: the window would hide the view, and the capture reports through the log and a status line.
+            Run(() => plugin.StartTurntable(frames, message => Log(message)));
+            Dispose();
+        };
 
         _enabled.IsCheckedChanged += (_, _) =>
         {
@@ -111,6 +155,20 @@ internal sealed class LightingScreen : ScreenView
         panel.Children.Add(_elevation.Row);
         panel.Children.Add(Heading("Backdrop"));
         panel.Children.Add(_backdrop);
+        panel.Children.Add(Heading("Fill and rim lights"));
+        panel.Children.Add(_fill.Row);
+        panel.Children.Add(_rim.Row);
+        panel.Children.Add(Note("Two extra point lights, local to this client: the fill sits above the camera and follows it; the rim sits behind the grid you look at, on the far side from you. Saved with presets; 0 turns a light off."));
+        panel.Children.Add(Heading("A/B compare"));
+        panel.Children.Add(Row(new TextBlock { Text = "A", VerticalAlignment = VerticalAlignment.Center }, _compareA,
+            new TextBlock { Text = "B", VerticalAlignment = VerticalAlignment.Center }, _compareB, setPair, toggle));
+        panel.Children.Add(Heading("This world"));
+        panel.Children.Add(_world);
+        panel.Children.Add(Row(useHere, forget));
+        panel.Children.Add(Note("A world remembered here loads its preset (and turns studio lighting on) each time it loads. Worlds are told apart by their persistent id, so two saves with the same name stay separate."));
+        panel.Children.Add(Heading("Turntable"));
+        panel.Children.Add(Row(new TextBlock { Text = "Frames", VerticalAlignment = VerticalAlignment.Center }, _frames, capture));
+        panel.Children.Add(Note("Look at a grid, then capture: the camera orbits it from your current distance and height and saves one screenshot per frame without the HUD to Pictures\\FNS Turntable. The window closes while it runs; keep the game focused."));
         panel.Children.Add(Heading("Saved presets"));
         panel.Children.Add(Row(_presetName, save));
         panel.Children.Add(_savedPresets);
@@ -159,6 +217,7 @@ internal sealed class LightingScreen : ScreenView
             _dirty = false;
             _previewTimer.Stop();
             RebuildPresets();
+            RefreshWorld();
             if (plugin.LoadWarnings.Count > 0) _feedback.Text = string.Join(Environment.NewLine, plugin.LoadWarnings);
         }
         RefreshStatus();
@@ -218,6 +277,8 @@ internal sealed class LightingScreen : ScreenView
             _eyeAdaptation.IsChecked = v.EyeAdaptation;
             _fixedKey.IsChecked = v.FixedKeyDirection;
             _backdrop.IsChecked = v.BlackBackdrop;
+            _fill.Slider.Value = v.FillLight;
+            _rim.Slider.Value = v.RimLight;
         }
         finally
         {
@@ -243,6 +304,8 @@ internal sealed class LightingScreen : ScreenView
         EyeAdaptation = _eyeAdaptation.IsChecked == true,
         FixedKeyDirection = _fixedKey.IsChecked == true,
         BlackBackdrop = _backdrop.IsChecked == true,
+        FillLight = (float)_fill.Slider.Value,
+        RimLight = (float)_rim.Slider.Value,
     }.Clamped();
 
     private void Changed()
@@ -302,6 +365,12 @@ internal sealed class LightingScreen : ScreenView
         _presetPicker.ItemsSource = names.Select(p => p.Name).ToList();
         _presetPicker.SelectedItem = names.Select(p => p.Name).FirstOrDefault(n => string.Equals(n, selected, StringComparison.OrdinalIgnoreCase))
             ?? BuiltInPresets.Studio;
+        var all = names.Select(p => p.Name).ToList();
+        string? Pick(string? want) => all.FirstOrDefault(n => string.Equals(n, want, StringComparison.OrdinalIgnoreCase));
+        _compareA.ItemsSource = all;
+        _compareB.ItemsSource = all;
+        _compareA.SelectedItem = Pick(plugin.CompareA) ?? Pick(BuiltInPresets.Studio);
+        _compareB.SelectedItem = Pick(plugin.CompareB) ?? all.FirstOrDefault(n => !string.Equals(n, _compareA.SelectedItem as string, StringComparison.OrdinalIgnoreCase));
 
         _savedPresets.Children.Clear();
         foreach (var (name, builtIn) in names.Where(p => !p.BuiltIn))
@@ -354,6 +423,25 @@ internal sealed class LightingScreen : ScreenView
     {
         if (Plugin() is { } plugin) _status.Text = "Status: " + plugin.Status;
     }
+
+    private void RefreshWorld()
+    {
+        if (Plugin() is not { } plugin) return;
+        try
+        {
+            _world.Text = plugin.World() is { } w
+                ? "\"" + w.Name + "\": " + (w.Preset is null ? "no preset chosen" : "loads " + w.Preset)
+                : "No world loaded.";
+        }
+        catch (Exception error)
+        {
+            _world.Text = "World unavailable (" + error.GetType().Name + ")";
+        }
+    }
+
+    private static void Log(string message) => Keen.VRage.Library.Diagnostics.Log.Default.WriteLine("[FNS Studio Lighting] " + message);
+
+    private static TextBlock Note(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Opacity = 0.85 };
 
     private static TextBlock Heading(string text) => new() { Text = text, FontSize = 19, Margin = new Thickness(0, 8, 0, 0) };
 

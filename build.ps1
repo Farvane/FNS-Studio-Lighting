@@ -3,7 +3,7 @@
 param([Parameter(Mandatory = $true)][string]$Game2Path)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$version = '1.1.0'
+$version = '1.2.0'
 $game = (Resolve-Path -LiteralPath $Game2Path).ProviderPath
 $project = Join-Path $PSScriptRoot 'ClientPlugin\FNSStudioLighting.csproj'
 & dotnet build $project --configuration Release "-p:Game2Path=$game"
