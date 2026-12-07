@@ -18,7 +18,7 @@ internal sealed class LightingController : IDisposable
     internal const string OwnerId = "farvane.fns-studio-lighting";
     internal const string Version = "1.2.0";
     /// <summary>The build this release was checked on. Other builds load; a moved setting turns off alone.</summary>
-    internal const string ValidatedBuild = "4.0.0.3169";
+    internal const string ValidatedBuild = "4.1.1.84";
     private const string Waiting = "Waiting for a world to load";
     private const BindingFlags All = BindingFlags.Instance |
         BindingFlags.Public | BindingFlags.NonPublic;

@@ -45,7 +45,7 @@ The plugin changes local rendering only, not gameplay or saved world data.
 Planets can blend their own lighting over these values near the surface.
 
 Requires **Pulsar Modern**. It is not tied to one game build: it was validated
-on **SE2 4.0.0.3169**, and on another build any setting the game no longer has
+on **SE2 4.1.1.84**, and on another build any setting the game no longer has
 is skipped on its own (the status line names it) while the rest still apply.
 The FNS Design Range skybox is no longer required; it still works as a neutral
 backdrop. Windows is the release test platform; multiplayer and Linux are not
