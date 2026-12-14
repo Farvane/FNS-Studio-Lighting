@@ -28,10 +28,19 @@ readback), Shadow check preset (key 40, shadows, key direction held), live edit 
 lights, A/B compare, bridge by name, radial, screens, turntable (4 PNGs), disable restores the world frame, lights and
 sun.
 
+Further checks the same night (2026-12-14):
+
+- **World preset on a saved world:** in "Quick Start Survival 1" (a planet world), World preset set to Catalogue; in a
+  new game session, loading that save applied Catalogue on its own about 60 s after the load (the save info arrives
+  late) and turned studio lighting on. Loaded with autosave off; the save folder is unchanged.
+- **Second world in one session:** after unloading a fresh world and loading another, the renderer still held the
+  mod's profile (key light 40, ownership recognised).
+- **Vanilla launch** (no Pulsar) with `-loadScripts`: both mods compile and the game reaches the main menu.
+
 ## Not tested
 
-Vanilla launch in a world (only Pulsar sessions can be driven without a person), multiplayer, Linux, UI scaling,
-gamepad, a world with a planet (planets blend their own lighting near the surface).
+A person using the chord, radial and screens (the game's screenshot cannot capture Avalonia screens), loading a world
+in a vanilla launch (only Pulsar sessions can be driven without a person), multiplayer, Linux, UI scaling, gamepad.
 
 ## Owner playtest checklist (mod v1.0.0)
 
