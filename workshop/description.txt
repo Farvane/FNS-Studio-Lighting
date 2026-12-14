@@ -1,0 +1,15 @@
+Neutral studio lighting for screenshots and look-dev, in any world: a soft key light, neutral fill, fixed exposure, no bloom and no sun disc, adjusted live from a menu.
+
+Script-only mod: it needs the -loadScripts launch option (Steam > Space Engineers 2 > Properties > Launch options). Without it the mod does nothing.
+
+- Ctrl+Alt+F6 opens the FNS menu: Studio (on/off), Presets, Adjust, Compare, World, Turntable and Settings. The hotkey can be changed or turned off in Settings.
+- Adjust: key light, ambient and indirect fill, skybox brightness, exposure, a fixed key direction, sun disc, flares, shadows, bloom, eye adaptation, a black backdrop, and a fill light at the camera and a rim light behind the grid you look at.
+- Built-in presets FNS Studio, Shadow check and Catalogue; save your own and switch them from the menu.
+- Compare flips between two presets (A/B). World remembers a preset for a saved world and loads it with that world.
+- Turntable orbits the camera round the grid you look at and saves 12 to 72 screenshots without the HUD to Pictures\FNS Turntable.
+- Everything is local to your client: nothing is sent to the server or saved into the world. Settings are kept in %AppData%\SpaceEngineers2\FNS\StudioLighting\settings.json.
+- The lighting stays on when you load another world in the same game session. Turn it off before loading a world without this mod, or restart the game.
+
+The Pulsar plugin "[FNS] GRIDWORX - Studio Lighting" does the same. If both are loaded, the mod stays idle and the plugin keeps the lighting.
+
+Community mod, not an official Keen Software House product.

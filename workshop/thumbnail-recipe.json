@@ -1,0 +1,89 @@
+{
+  "title": "STUDIO LIGHTING",
+  "modhub": "FNS Studio Lighting",
+  "workshop": "FNS Studio Lighting",
+  "about": "The scripted vanilla mod has no blocks: one block from each FNS mod along a bulkhead (as the Paint Gun Color Picker recipe), in the FNS hull scheme: Hull White with OPC Orange accents. Badge REQUIRES -LOADSCRIPTS (owner wording for script-only mods, 2026-12-13).",
+  "placements": [
+    {
+      "blend": "FNS-Command-Stations/blender/generated/FNSCmdBayFrame.blend",
+      "loc": [
+        -3.75,
+        -0.9,
+        0
+      ],
+      "anchor": "origin"
+    },
+    {
+      "blend": "FNS-Command-Stations/blender/generated/FNSCmdBaySeat.blend",
+      "loc": [
+        -3.75,
+        -0.9,
+        0
+      ],
+      "anchor": "origin",
+      "paint": [
+        0.95,
+        0.13,
+        0.017
+      ]
+    },
+    {
+      "blend": "FNS-Decor-Pack/blender/FNSDecorEmblemLarge.blend",
+      "loc": [
+        -1.375,
+        0,
+        0
+      ],
+      "anchor": "origin"
+    },
+    {
+      "blend": "FNS-Bulwark/blender/FNSBulwarkViewportSide.blend",
+      "loc": [
+        2.25,
+        0.25,
+        0
+      ]
+    }
+  ],
+  "backdrops": [
+    {
+      "size": [
+        2.5,
+        2.5
+      ],
+      "loc": [
+        -1.375,
+        0.125,
+        0
+      ],
+      "material": "PaintedMetalColorable",
+      "paint": [
+        0.95,
+        0.13,
+        0.017
+      ]
+    }
+  ],
+  "atlas_dirs": [
+    "FNS-Decor-Pack/decals",
+    "FNS-Bulwark/decals",
+    "FNS-Bulwark-Passages/textures/fnstrims01"
+  ],
+  "paint": [
+    0.888,
+    0.871,
+    0.838
+  ],
+  "camera": {
+    "yaw": -26,
+    "pitch": 5,
+    "distance": 2.0
+  },
+  "room": {
+    "origin": [
+      -5.0,
+      1.3
+    ]
+  },
+  "badge": "REQUIRES -LOADSCRIPTS"
+}

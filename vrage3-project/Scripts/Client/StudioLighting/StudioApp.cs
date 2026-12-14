@@ -1,0 +1,505 @@
+// FNS Studio Lighting (vanilla mod, needs -loadScripts): the kit app. Port of the plugin's ClientPlugin/Plugin.cs. One
+// hotkey (default Ctrl+Alt+F6, see FNS-Dev-MCP docs/UI_STANDARDS.md) opens the FNS radial: Studio on/off, Presets,
+// Adjust, Compare (A/B), World, Turntable, Settings. Client-only: render settings in memory, never sent or saved into the
+// world. When the Studio Lighting Pulsar plugin is loaded the mod stands down (two owners would fight over the frame).
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Fns.ModUi;
+using Keen.VRage.Core.Game.Systems;
+
+namespace Farvane.StudioLighting.Mod;
+
+/// <summary>The mod's kit app.</summary>
+public sealed class StudioApp : IFnsModUiApp
+{
+    /// <summary>Mod version (tags mod-vX.Y.Z).</summary>
+    public const string Version = "1.0.0";
+
+    private const string PluginAssembly = "FNSStudioLighting";
+    private const string PowerIcon = "M12 3 V12 M6.3 6.3 A8 8 0 1 0 17.7 6.3";
+    private const string PresetsIcon = "M6 3 H18 V21 L12 16 L6 21 Z";
+    private const string AdjustIcon = "M4 6 H20 M4 12 H20 M4 18 H20 M9 4 V8 M15 10 V14 M7 16 V20";
+    private const string CompareIcon = "M4 5 H11 V19 H4 Z M13 5 H20 V19 H13 Z";
+    private const string WorldIcon = "M12 3 A9 9 0 1 0 12.01 3 M3 12 H21 M12 3 C8 8 8 16 12 21 M12 3 C16 8 16 16 12 21";
+    private const string TurntableIcon = "M4 12 A8 4 0 1 0 20 12 A8 4 0 1 0 4 12 M12 4 V12 M17 15 L20 12 L21 16";
+    private const string SettingsIcon = "M12 8 A4 4 0 1 0 12.01 8 M12 2 V5 M12 19 V22 M2 12 H5 M19 12 H22 M5 5 L7 7 M17 17 L19 19 M5 19 L7 17 M17 7 L19 5";
+
+    private readonly List<string> _loadWarnings = new List<string>();
+    private string _file = LightingSettings.DefaultFile();
+    private LightingSettings _settings = new LightingSettings();
+    private LightingController? _controller;
+    private ExtraLights? _lights;
+    private Turntable? _turntable;
+    private LightingScreens? _screens;
+    private SelfTest? _selfTest;
+    private FnsChord? _hotkey;
+    private bool _pluginLoaded;
+    private bool _readOnly;
+    private Session? _session;
+    private string? _worldId;
+    private DateTime _worldCheckAt;
+    private int _worldChecks;
+
+    /// <inheritdoc/>
+    public string Name => "Studio Lighting";
+
+    /// <inheritdoc/>
+    public string LogPrefix => "[FNS Studio Lighting] ";
+
+    internal IReadOnlyList<string> LoadWarnings => _loadWarnings;
+
+    internal string SettingsFile => _file;
+
+    internal bool StandingDown => _pluginLoaded && !_settings.IgnorePlugin;
+
+    internal bool Enabled => _settings.Enabled;
+
+    internal string Status => StandingDown
+        ? "Standing down: the Studio Lighting Pulsar plugin is loaded and owns the lighting"
+        : _controller?.Status ?? "Starting";
+
+    internal LightingController? Controller => _controller;
+
+    internal string? RunningBuild => _controller?.RunningBuild;
+
+    internal LightingValues Current => _settings.Current.Clone();
+
+    internal string? ActivePreset => _settings.ActivePreset;
+
+    internal string? CompareA => _settings.CompareA;
+
+    internal string? CompareB => _settings.CompareB;
+
+    internal LightingSettings Settings => _settings;
+
+    internal string? LightsProblem => _lights?.Problem;
+
+    internal bool LightsActive => _lights?.Active == true;
+
+    internal Turntable? TurntableTool => _turntable;
+
+    internal LightingScreens? Screens => _screens;
+
+    internal FnsChord? Hotkey => _hotkey;
+
+    /// <inheritdoc/>
+    public void Start(FnsUi ui)
+    {
+        _settings = LoadOrReset(_file);
+        StudioLog.DebugEnabled = _settings.DebugLogging;
+        _pluginLoaded = IsPluginLoaded();
+        _hotkey = ParseHotkey(_settings.Hotkey);
+        _controller = new LightingController(_settings.Enabled && !StandingDown, _settings.Current);
+        _lights = new ExtraLights();
+        _turntable = new Turntable();
+        _screens = new LightingScreens(ui, this);
+        StudioLightingBridge.Attach(this);
+        UpdateLights();
+        StudioLog.Info("mod v" + Version + " loaded on SE2 " + (_controller.RunningBuild ?? "unknown") + "; hotkey " + (_hotkey?.Text ?? "off") +
+                       "; studio lighting " + (_settings.Enabled ? "on" : "off") + (StandingDown ? "; standing down (Pulsar plugin loaded)" : string.Empty) +
+                       "; settings " + _file);
+        if (StandingDown)
+            ui.Toast("The Studio Lighting Pulsar plugin is loaded and owns the lighting; the mod stays idle.");
+
+        if (_settings.SelfTest)
+            _selfTest = new SelfTest(this);
+    }
+
+    /// <inheritdoc/>
+    public void Tick(FnsUi ui)
+    {
+        Session? session = ui.GameSession;
+        if (!ReferenceEquals(session, _session))
+        {
+            _session = session;
+            _worldChecks = 0;
+            _worldCheckAt = DateTime.UtcNow + TimeSpan.FromSeconds(1);
+            _turntable?.Abort("the world changed");
+        }
+
+        if (!StandingDown)
+        {
+            _controller!.Tick(session);
+            _lights!.Tick(session);
+            _turntable!.Tick();
+            CheckWorld();
+        }
+
+        _screens!.Tick();
+        _selfTest?.Tick(ui);
+        if (_hotkey != null && _hotkey.Pressed(ui) && !ui.AnyOpen && !(_turntable?.Running ?? false))
+            OpenRadial(ui);
+    }
+
+    // ---- Actions (also used by the screens, the bridge and the self-test) ----
+
+    internal void Apply(bool enabled)
+    {
+        RequireRunning();
+        if (enabled && _controller?.IsSupported != true)
+            throw new InvalidOperationException("Studio lighting is unavailable in this game build: " + Status);
+
+        LightingSettings next = _settings.Clone();
+        next.Enabled = enabled;
+        Commit(next);
+        _controller!.SetEnabled(enabled);
+        UpdateLights();
+    }
+
+    /// <summary>Live preview: applies at once, saved by <see cref="SaveCurrent"/> or any preset action.</summary>
+    internal void Preview(LightingValues values)
+    {
+        RequireRunning();
+        _settings.Current = values.Clamped();
+        _settings.ActivePreset = null;
+        _controller!.SetValues(_settings.Current);
+        UpdateLights();
+    }
+
+    internal void SaveCurrent() => Commit(_settings.Clone());
+
+    internal LightingValues LoadPreset(string name)
+    {
+        RequireRunning();
+        LightingSettings next = _settings.WithLoadedPreset(name);
+        Commit(next);
+        _controller!.SetValues(next.Current);
+        UpdateLights();
+        return next.Current.Clone();
+    }
+
+    /// <summary>Loads a preset and turns studio lighting on; returns the status line.</summary>
+    internal string ApplyPreset(string name)
+    {
+        LoadPreset(name);
+        if (!Enabled)
+            Apply(true);
+
+        return name + ": " + Status;
+    }
+
+    internal void SavePreset(string name) => Commit(_settings.WithPreset(name));
+
+    internal void DeletePreset(string name) => Commit(_settings.WithoutPreset(name));
+
+    internal void RenamePreset(string from, string to) => Commit(_settings.WithRenamedPreset(from, to));
+
+    internal void SetCompare(string? a, string? b) => Commit(_settings.WithCompare(a, b));
+
+    /// <summary>Loads B while A is in use, otherwise A; turns studio lighting on.</summary>
+    internal string ToggleCompare()
+    {
+        string next = _settings.NextCompare();
+        LoadPreset(next);
+        if (!Enabled)
+            Apply(true);
+
+        return next + (string.Equals(next, _settings.CompareA, StringComparison.OrdinalIgnoreCase) ? " (A)" : " (B)");
+    }
+
+    /// <summary>The loaded world (id, save name) and its chosen preset, or null before the save info arrives.</summary>
+    internal (string Id, string Name, string? Preset)? World()
+    {
+        if (StudioScene.World() is not { } world)
+            return null;
+
+        return (world.Id, world.Name, _settings.WorldPresets.TryGetValue(world.Id, out WorldChoice? choice) ? choice.Preset : null);
+    }
+
+    /// <summary>Remembers <paramref name="preset"/> (null forgets) for the loaded world.</summary>
+    internal string SetWorldPreset(string? preset)
+    {
+        (string Id, string Name) world = StudioScene.World() ?? throw new InvalidOperationException("The world's save info has not arrived yet; try again in a few seconds");
+        Commit(_settings.WithWorldPreset(world.Id, world.Name, preset));
+        _worldId = world.Id;
+        return preset == null ? "\"" + world.Name + "\" no longer picks a preset" : "\"" + world.Name + "\" will load " + preset + " when it loads";
+    }
+
+    internal string StartTurntable(int frames)
+    {
+        RequireRunning();
+        return _turntable!.Start(frames, message => FnsUi.Session.Toast(message));
+    }
+
+    /// <summary>Saves a new chord ("" turns the hotkey off) and starts using it.</summary>
+    internal string SetHotkey(string text)
+    {
+        string chord = text.Trim();
+        FnsChord? parsed = chord.Length == 0 ? null : FnsChord.Parse(chord);
+        LightingSettings next = _settings.Clone();
+        next.Hotkey = chord;
+        Commit(next);
+        _hotkey = parsed;
+        return parsed == null ? "Hotkey off. Turn it back on here (Settings)." : "Hotkey saved: " + parsed.Text + ".";
+    }
+
+    internal string SetDebug(bool on)
+    {
+        LightingSettings next = _settings.Clone();
+        next.DebugLogging = on;
+        Commit(next);
+        StudioLog.DebugEnabled = on;
+        return "Debug logging " + (on ? "on" : "off") + ".";
+    }
+
+    /// <summary>Restores settings captured before a self-test (written straight to disk and applied).</summary>
+    internal void RestoreSettings(LightingSettings saved)
+    {
+        Commit(saved.Clone());
+        _controller!.SetEnabled(_settings.Enabled);
+        _controller.SetValues(_settings.Current);
+        UpdateLights();
+    }
+
+    /// <summary>Save first: a disk failure leaves the previous settings and the runtime unchanged.</summary>
+    private void Commit(LightingSettings next)
+    {
+        if (_readOnly)
+            throw new InvalidOperationException("settings.json could not be read; fix or delete it and restart SE2 (it is not overwritten)");
+
+        next.Save(_file);
+        _settings = next;
+    }
+
+    private void RequireRunning()
+    {
+        if (StandingDown)
+            throw new InvalidOperationException("The Studio Lighting Pulsar plugin is loaded and owns the lighting; use its screen");
+
+        if (_controller == null)
+            throw new InvalidOperationException("Studio lighting is starting");
+    }
+
+    private void UpdateLights()
+    {
+        LightingValues v = _settings.Current;
+        _lights?.Set(_settings.Enabled && !StandingDown, v.FillLight, v.RimLight);
+    }
+
+    /// <summary>When a world loads, applies its preset (studio lighting turns on). Save info arrives up to ~30 s late.</summary>
+    private void CheckWorld()
+    {
+        if (_session == null || _worldChecks >= 60 || DateTime.UtcNow < _worldCheckAt)
+            return;
+
+        _worldCheckAt = DateTime.UtcNow + TimeSpan.FromSeconds(1);
+        _worldChecks++;
+        try
+        {
+            if (StudioScene.World() is not { } world)
+                return;
+
+            _worldChecks = int.MaxValue;
+            if (world.Id == _worldId && _settings.WorldPresets.Count == 0)
+                return;
+
+            _worldId = world.Id;
+            if (!_settings.WorldPresets.TryGetValue(world.Id, out WorldChoice? choice))
+                return;
+
+            if (!_settings.HasPreset(choice.Preset))
+            {
+                StudioLog.Info("World preset " + choice.Preset + " for " + world.Name + " no longer exists");
+                return;
+            }
+
+            LoadPreset(choice.Preset);
+            if (!Enabled)
+                Apply(true);
+
+            StudioLog.Info("World " + world.Name + ": applied preset " + choice.Preset);
+        }
+        catch (Exception error)
+        {
+            _worldChecks = int.MaxValue;
+            StudioLog.Info("World preset check failed: " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
+    // ---- Radial ----
+
+    internal void OpenRadial(FnsUi ui)
+    {
+        StudioLog.Debug("Hotkey: opening the radial");
+        FnsRadial.Open(ui, new[]
+        {
+            new FnsRadialItem("Studio")
+            {
+                Icon = PowerIcon,
+                IsOn = () => Enabled,
+                Disabled = NotRunning,
+                Run = () => ToastResult(ui, () =>
+                {
+                    Apply(!Enabled);
+                    return Enabled ? "Studio lighting on." : "Studio lighting off; world lighting restored.";
+                }),
+            },
+            new FnsRadialItem("Presets") { Icon = PresetsIcon, Disabled = NotRunning, Children = PresetRing },
+            new FnsRadialItem("Adjust") { Icon = AdjustIcon, Disabled = NotRunning, Run = () => _screens!.OpenAdjust() },
+            new FnsRadialItem("Compare") { Icon = CompareIcon, Disabled = NotRunning, Children = CompareRing },
+            new FnsRadialItem("World") { Icon = WorldIcon, Disabled = NotRunning, Children = WorldRing },
+            new FnsRadialItem("Turntable") { Icon = TurntableIcon, Disabled = NotRunning, Children = TurntableRing },
+            new FnsRadialItem("Settings") { Icon = SettingsIcon, Run = () => _screens!.OpenSettings() },
+        });
+    }
+
+    private string? NotRunning() => StandingDown ? "The Studio Lighting Pulsar plugin is loaded and owns the lighting" : null;
+
+    // Presets to load directly (up to 7, built-ins first), then the full Presets screen: 3 to 9 items.
+    private IReadOnlyList<FnsRadialItem> PresetRing()
+    {
+        var items = new List<FnsRadialItem>();
+        List<string> names = _settings.PresetNames();
+        for (int i = 0; i < names.Count && i < 7; i++)
+        {
+            string name = names[i];
+            items.Add(new FnsRadialItem(name)
+            {
+                IsOn = () => string.Equals(_settings.ActivePreset, name, StringComparison.OrdinalIgnoreCase) && Enabled,
+                Run = () => ToastResult(FnsUi.Session, () => ApplyPreset(name)),
+            });
+        }
+
+        items.Add(new FnsRadialItem(names.Count > 7 ? "More presets…" : "Save and edit…") { Run = () => _screens!.OpenPresets() });
+        return items;
+    }
+
+    private IReadOnlyList<FnsRadialItem> CompareRing()
+    {
+        string active = _settings.ActivePreset ?? string.Empty;
+        string? noPreset = active.Length == 0 ? "Load or save a preset first (custom values have no name)" : null;
+        return new[]
+        {
+            new FnsRadialItem("Toggle A/B")
+            {
+                Disabled = () => _settings.CompareA == null || _settings.CompareB == null ? "Set A and B first" : null,
+                Run = () => ToastResult(FnsUi.Session, () => "Compare: " + ToggleCompare()),
+            },
+            new FnsRadialItem("Set A: " + (active.Length == 0 ? "—" : active))
+            {
+                Disabled = () => noPreset,
+                Run = () => ToastResult(FnsUi.Session, () => SetPair(active, true)),
+            },
+            new FnsRadialItem("Set B: " + (active.Length == 0 ? "—" : active))
+            {
+                Disabled = () => noPreset,
+                Run = () => ToastResult(FnsUi.Session, () => SetPair(active, false)),
+            },
+        };
+    }
+
+    private string SetPair(string preset, bool a)
+    {
+        string? other = a ? _settings.CompareB : _settings.CompareA;
+        LightingSettings next = _settings.Clone();
+        if (a)
+            next.CompareA = preset;
+        else
+            next.CompareB = preset;
+
+        if (other != null && string.Equals(other, preset, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("A and B are the same preset");
+
+        Commit(next);
+        return "A: " + (next.CompareA ?? "—") + " · B: " + (next.CompareB ?? "—");
+    }
+
+    private IReadOnlyList<FnsRadialItem> WorldRing()
+    {
+        string? active = _settings.ActivePreset;
+        return new[]
+        {
+            new FnsRadialItem("Use " + (active ?? "—") + " here")
+            {
+                Disabled = () => active == null ? "Load or save a preset first (custom values have no name)" : null,
+                Run = () => ToastResult(FnsUi.Session, () => SetWorldPreset(active)),
+            },
+            new FnsRadialItem("Forget this world") { Run = () => ToastResult(FnsUi.Session, () => SetWorldPreset(null)) },
+            new FnsRadialItem("Show")
+            {
+                Run = () => ToastResult(FnsUi.Session, () => World() is { } w
+                    ? "\"" + w.Name + "\" " + (w.Preset == null ? "picks no preset." : "loads " + w.Preset + " when it loads.")
+                    : "The world's save info has not arrived yet; try again in a few seconds."),
+            },
+        };
+    }
+
+    private IReadOnlyList<FnsRadialItem> TurntableRing()
+    {
+        var items = new List<FnsRadialItem>();
+        foreach (int frames in new[] { 12, 24, 36, 72 })
+        {
+            int n = frames;
+            items.Add(new FnsRadialItem(n + " frames")
+            {
+                Disabled = () => _turntable!.Running ? "A capture is running" : null,
+                Run = () => ToastResult(FnsUi.Session, () => StartTurntable(n)),
+            });
+        }
+
+        return items;
+    }
+
+    internal static void ToastResult(FnsUi ui, Func<string> action)
+    {
+        try
+        {
+            ui.Toast(action());
+        }
+        catch (Exception error)
+        {
+            if (!(error is InvalidOperationException || error is ArgumentException))
+                StudioLog.Info("Action failed: " + error);
+
+            ui.Toast(StudioLog.Describe(error));
+        }
+    }
+
+    // ---- Startup helpers ----
+
+    /// <summary>An unreadable file is left as it is; the mod runs on defaults and refuses to save over it.</summary>
+    private LightingSettings LoadOrReset(string file)
+    {
+        try
+        {
+            LightingSettings settings = LightingSettings.Load(file, _loadWarnings);
+            foreach (string warning in _loadWarnings)
+                StudioLog.Info(warning);
+
+            return settings;
+        }
+        catch (Exception error) when (error is FormatException || error is IOException || error is UnauthorizedAccessException)
+        {
+            _readOnly = true;
+            string message = "settings.json could not be read (" + error.Message + "); running on the defaults and not saving over it.";
+            _loadWarnings.Add(message);
+            StudioLog.Info(message);
+            return new LightingSettings();
+        }
+    }
+
+    private static FnsChord? ParseHotkey(string text)
+    {
+        try
+        {
+            return FnsChord.Parse(text);
+        }
+        catch (FormatException error)
+        {
+            StudioLog.Info("Hotkey '" + text + "' in settings.json is not valid (" + error.Message + "); using " + LightingSettings.DefaultHotkey);
+            return FnsChord.Parse(LightingSettings.DefaultHotkey);
+        }
+    }
+
+    private static bool IsPluginLoaded()
+    {
+        foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            if (assembly.GetName().Name == PluginAssembly)
+                return true;
+
+        return false;
+    }
+}
