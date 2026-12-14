@@ -7,7 +7,7 @@ project has no Mod Hub metadata, so pass these every time:
 - title: `FNS Studio Lighting`
 - summary: the text of `description.txt` (about 1.6 kB; the metadata record is about 3.1 kB of SE2's 5,000)
 - tags: `["ModTagOther"]` (Mod Hub has no script tag)
-- preview: `workshop/thumbnail.jpg` (1920 x 1080, A2 layout: a Command Bay station with an OPC Orange seat between two glowing softboxes,
+- preview: `workshop/thumbnail.jpg` (1920 x 1080, A2 layout: a Command Bay station with an OPC Orange seat (Paint Gun Color Picker's paint) between two glowing softboxes,
   badge "REQUIRES -LOADSCRIPTS";
   `thumbnail-recipe.json` re-renders it with `workshop_thumbnail`)
 - version: `1.0.0`; change note: "First release: scripted vanilla version of the Studio Lighting plugin."

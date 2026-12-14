@@ -2,7 +2,7 @@
  "title": "STUDIO LIGHTING",
  "modhub": "FNS Studio Lighting",
  "workshop": "FNS Studio Lighting",
- "about": "What the mod does: a block lit like a photo set. One Command Bay station (OPC Orange seat, the mod's accent) between two glowing softboxes on stands, warm key light front-left and a cool rim from behind, dark grid room. Softboxes are backdrop panels with a glow material. Badge REQUIRES -LOADSCRIPTS.",
+ "about": "What the mod does: a block lit like a photo set. One Command Bay station (seat in OPC Orange, the same paint as the Paint Gun Color Picker preview) between two glowing softboxes on stands, warm key light front-left and a cool rim from behind, dark grid room. Softboxes are backdrop panels with a glow material. Badge REQUIRES -LOADSCRIPTS.",
  "placements": [
   {
    "blend": "FNS-Command-Stations/blender/generated/FNSCmdBayFrame.blend",
@@ -24,9 +24,9 @@
    "rot": 0,
    "anchor": "origin",
    "paint": [
-    0.95,
-    0.13,
-    0.017
+    0.4621,
+    0.0612,
+    0.0086
    ]
   }
  ],
