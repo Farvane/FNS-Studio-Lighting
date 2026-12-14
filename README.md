@@ -95,6 +95,46 @@ Uninstall with SE2/Pulsar closed: disable the plugin in its profile and remove
 `FNSStudioLighting.dll` from `Modern/Local`. The Workshop skybox remains usable
 with normal game lighting.
 
+## Vanilla mod (needs -loadScripts)
+
+**FNS Studio Lighting** is the same tool as a scripted Space Engineers 2 mod: no Pulsar needed. It is
+**script-only**: SE2 runs mod scripts only when started with the `-loadScripts` launch option (Steam > Space
+Engineers 2 > Properties > Launch options). Without it the mod does nothing. Validated on SE2 4.1.1.97 (mod v1.0.0).
+
+### Use
+
+- **Ctrl+Alt+F6** opens the FNS menu: **Studio** (on/off), **Presets** (load a built-in or saved preset; it turns
+  studio lighting on), **Adjust** (every value of the table above, live, with sliders and switches), **Compare**
+  (set A or B to the preset in use, toggle A/B), **World** (this world loads the preset in use), **Turntable**
+  (12, 24, 36 or 72 frames) and **Settings** (status, hotkey, debug logging). Clear the hotkey in Settings to turn it off.
+- Presets and settings live in `%AppData%\SpaceEngineers2\FNS\StudioLighting\settings.json`. It has the plugin's
+  layout, so a plugin `settings.json` can be copied there (with the game closed) to reuse its presets.
+- FNS Build Tools (plugin or mod) shows a Lighting sector for the mod too: the mod exposes the same bridge members as
+  `Farvane.StudioLighting.Mod.StudioLightingBridge`.
+- If the Pulsar plugin is also loaded, the mod stays idle and the plugin keeps the lighting.
+
+### How it differs from the plugin
+
+No Harmony. The plugin learned of a world's lighting from postfixes on the environment and frame publishers; the mod
+looks at the renderer's active frame configuration every frame and puts studio lighting on top of any configuration
+that is not its own. The fixed key direction uses the sun component's own sticky debug override instead of a prefix
+on its per-frame update. The fill and rim lights and the turntable run from the frame tick instead of timers.
+
+One behaviour is new: the plugin gave the world its lighting back when you left a world (a prefix on Disconnect and
+ExitGame); mod scripts stop with the world, so studio lighting **stays on in the next world of the same game
+session** (the engine only republishes frame settings when the definitions change). The mod recognises its own
+profile there and keeps working; turn studio lighting off before loading a world without the mod, or restart.
+Multiplayer has not been validated. See [docs/VANILLA_MOD.md](docs/VANILLA_MOD.md) for the parity table and tests.
+
+### Source
+
+`vrage3-project/` is a `mod_snapshot` of the Mod Hub project (FNS Dev MCP), with the scripts in
+`vrage3-project/Scripts/Client/StudioLighting/` and the FNS mod UI kit in `Scripts/Client/FnsModUi/` (synced from FNS
+Dev MCP `kits/mod-ui`, never edited here). `LightingValues.cs` and the preset rules in `LightingSettings.cs` are
+adapted copies of the plugin's `ClientPlugin` files, which stay the master. The scripts use VRage and CoreLib only, so
+Keen's SDK Builder can build the project. The mod is published with FNS Dev MCP `workshop_publish`, never from Mod Hub
+(Mod Hub uploads leave `Scripts/` out). `workshop/` holds the Workshop text, preview and its render recipe.
+
 ## Development
 
 Requires the installed game assemblies and .NET 10 SDK:

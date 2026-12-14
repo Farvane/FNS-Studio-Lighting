@@ -1,0 +1,34 @@
+# Vanilla mod: parity with the plugin, and how it was tested
+
+Written for: FNS developers maintaining the scripted vanilla version of Studio Lighting (`vrage3-project/`).
+
+## Parity
+
+| Plugin (Pulsar, Harmony) | Mod (`-loadScripts`, no Harmony) | Status |
+|---|---|---|
+| Postfix on `EnvironmentResourcesConfigurationPostProcessor.Publish`: apply when a world's environment publishes | Every frame, read `RenderSettingsManipulator._activeFrameConfig`; a configuration that is not ours is the world's baseline and gets the studio profile on top | Same result; tested |
+| Postfix on `FrameSettingsPostProcessor.Publish`: pause if another frame configuration replaces ours | Same frame check: a replacement becomes the new baseline; 4 replacements within 20 s pause studio lighting (a fight) | Tested (apply, live edit, restore) |
+| Prefix on `GameAppComponent.Disconnect` / `ExitGame`: give the world its lighting back | None: mod scripts stop with the world. Ownership is kept in `AppDomain` data, so the next session recognises its own profile, edits or restores it | **Different**: the lighting stays on in the next world of the same game session (verified: the engine kept our profile across a world reload) |
+| Prefix on `SunRenderSessionComponent.UpdateSun`: hold the key direction | `ISunDebug.Override(azimuth, elevation)` (the component's own sticky debug override), set again every 30 frames and on a new session | Tested |
+| Fill and rim point lights (`RenderContracts`) on a DispatcherTimer | Same calls by reflection, from the frame tick | Tested |
+| Turntable (camera override, `TakeScreenshotAsync`) on a DispatcherTimer | Same calls by reflection, a frame-driven state machine | Tested (4 frames) |
+| Settings screen (Avalonia, Pulsar config dialog) | FNS radial (Ctrl+Alt+F6) + Adjust, Presets and Settings screens (FNS mod UI kit) | Opened and closed by the self-test; **owner look pending** |
+| `StudioLightingBridge` for Build Tools | `Farvane.StudioLighting.Mod.StudioLightingBridge`, same members plus `Running` | Tested from the Build Tools mod |
+| Pulsar config folder | `%AppData%\SpaceEngineers2\FNS\StudioLighting\settings.json`, same layout | Tested |
+
+## Self-test
+
+`settings.json` `"SelfTest": true` (and `"IgnorePlugin": true` when the Pulsar plugin is loaded) runs `SelfTest.cs`
+once after a world loads and logs `[FNS Studio Lighting] SELFTEST PASS|FAIL|SKIP <step>` lines; it puts the settings
+back afterwards. Never ship it on.
+
+Results, SE2 4.1.1.97, Pulsar launch with `-loadScripts` (plugin controller switched off in memory), fresh empty world:
+10 pass, 1 skip (world-info needs a saved world; an unsaved world has no persistent id), 0 fail: enable (frame
+readback), Shadow check preset (key 40, shadows, key direction held), live edit (key 77, black backdrop), fill/rim
+lights, A/B compare, bridge by name, radial, screens, turntable (4 PNGs), disable restores the world frame, lights and
+sun.
+
+## Not tested
+
+Vanilla launch in a world (only Pulsar sessions can be driven without a person), multiplayer, Linux, UI scaling,
+gamepad, a world with a planet (planets blend their own lighting near the surface).
