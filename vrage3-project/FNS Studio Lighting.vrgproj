@@ -10,8 +10,11 @@
     "Type": "Mod",
     "ProjectID": {
       "Guid": "8c513dcf-292c-40bb-a703-62ee9803b7b4",
-      "ModId": null,
-      "ServiceId": ""
+      "ModId": {
+        "Id": "00000000-0000-0000-df35-d8e500000000",
+        "ServiceName": "Steam"
+      },
+      "ServiceId": "Steam"
     },
     "ModSetup": null,
     "ProjectDependencies": [

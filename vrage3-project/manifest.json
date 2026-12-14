@@ -1,6 +1,6 @@
 {
   "format": "FNS-VRAGE3-source-snapshot-v1",
-  "status": "in development (mod-v1.0.0 branch); self-test 10/10 in SE2 4.1.1.97; not uploaded",
+  "status": "Workshop item 3856152031 (Private), v1.0.0 uploaded 2026-12-14 with workshop_publish; self-test 10/10 (+1 skip) in SE2 4.1.1.97",
   "source_archive": "source-assets.zip",
   "excluded": [],
   "files": {
@@ -25,8 +25,13 @@
       "location": "snapshot"
     },
     "FNS Studio Lighting.vrgproj": {
-      "bytes": 1000,
-      "sha256": "0cf2bd4e384d28187a8ea711494fdefff8e344e37ed46d6da04a3e3191062984",
+      "bytes": 1098,
+      "sha256": "813ee3e9856cafcd4ba59cb5400ce725b757a1c024618f556718119f51a1e6d2",
+      "location": "snapshot"
+    },
+    "FNSWorkshop.ledger.json": {
+      "bytes": 3227,
+      "sha256": "f86f15cebf7db73b0ef530ef5b3c4ec781f96eb5c5917f73ce0f3b827917eaac",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsAvalonia.cs": {

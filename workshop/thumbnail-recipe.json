@@ -1,89 +1,181 @@
 {
-  "title": "STUDIO LIGHTING",
-  "modhub": "FNS Studio Lighting",
-  "workshop": "FNS Studio Lighting",
-  "about": "The scripted vanilla mod has no blocks: one block from each FNS mod along a bulkhead (as the Paint Gun Color Picker recipe), in the FNS hull scheme: Hull White with OPC Orange accents. Badge REQUIRES -LOADSCRIPTS (owner wording for script-only mods, 2026-12-13).",
-  "placements": [
-    {
-      "blend": "FNS-Command-Stations/blender/generated/FNSCmdBayFrame.blend",
-      "loc": [
-        -3.75,
-        -0.9,
-        0
-      ],
-      "anchor": "origin"
-    },
-    {
-      "blend": "FNS-Command-Stations/blender/generated/FNSCmdBaySeat.blend",
-      "loc": [
-        -3.75,
-        -0.9,
-        0
-      ],
-      "anchor": "origin",
-      "paint": [
-        0.95,
-        0.13,
-        0.017
-      ]
-    },
-    {
-      "blend": "FNS-Decor-Pack/blender/FNSDecorEmblemLarge.blend",
-      "loc": [
-        -1.375,
-        0,
-        0
-      ],
-      "anchor": "origin"
-    },
-    {
-      "blend": "FNS-Bulwark/blender/FNSBulwarkViewportSide.blend",
-      "loc": [
-        2.25,
-        0.25,
-        0
-      ]
-    }
-  ],
-  "backdrops": [
-    {
-      "size": [
-        2.5,
-        2.5
-      ],
-      "loc": [
-        -1.375,
-        0.125,
-        0
-      ],
-      "material": "PaintedMetalColorable",
-      "paint": [
-        0.95,
-        0.13,
-        0.017
-      ]
-    }
-  ],
-  "atlas_dirs": [
-    "FNS-Decor-Pack/decals",
-    "FNS-Bulwark/decals",
-    "FNS-Bulwark-Passages/textures/fnstrims01"
-  ],
-  "paint": [
-    0.888,
-    0.871,
-    0.838
-  ],
-  "camera": {
-    "yaw": -26,
-    "pitch": 5,
-    "distance": 2.0
+ "title": "STUDIO LIGHTING",
+ "modhub": "FNS Studio Lighting",
+ "workshop": "FNS Studio Lighting",
+ "about": "What the mod does: a block lit like a photo set. One Command Bay station (OPC Orange seat, the mod's accent) between two glowing softboxes on stands, warm key light front-left and a cool rim from behind, dark grid room. Softboxes are backdrop panels with a glow material. Badge REQUIRES -LOADSCRIPTS.",
+ "placements": [
+  {
+   "blend": "FNS-Command-Stations/blender/generated/FNSCmdBayFrame.blend",
+   "loc": [
+    0,
+    0,
+    0
+   ],
+   "rot": 0,
+   "anchor": "origin"
   },
-  "room": {
-    "origin": [
-      -5.0,
-      1.3
-    ]
+  {
+   "blend": "FNS-Command-Stations/blender/generated/FNSCmdBaySeat.blend",
+   "loc": [
+    0,
+    0,
+    0
+   ],
+   "rot": 0,
+   "anchor": "origin",
+   "paint": [
+    0.95,
+    0.13,
+    0.017
+   ]
+  }
+ ],
+ "backdrops": [
+  {
+   "size": [
+    0.75,
+    1.75
+   ],
+   "loc": [
+    -1.75,
+    0.5,
+    0.75
+   ],
+   "rot": 45,
+   "material": "FNSSoftbox"
   },
-  "badge": "REQUIRES -LOADSCRIPTS"
+  {
+   "size": [
+    0.89,
+    1.8900000000000001
+   ],
+   "loc": [
+    -1.7924264068711928,
+    0.5424264068711928,
+    0.6799999999999999
+   ],
+   "rot": 45,
+   "material": "PaintedMetalDarker"
+  },
+  {
+   "size": [
+    0.07,
+    0.75
+   ],
+   "loc": [
+    -1.8065685424949238,
+    0.5565685424949237,
+    0
+   ],
+   "rot": 45,
+   "material": "PaintedMetalDarker"
+  },
+  {
+   "size": [
+    0.75,
+    1.75
+   ],
+   "loc": [
+    1.95,
+    0.6,
+    0.75
+   ],
+   "rot": -50,
+   "material": "FNSSoftbox"
+  },
+  {
+   "size": [
+    0.89,
+    1.8900000000000001
+   ],
+   "loc": [
+    1.9959626665871386,
+    0.6385672565811923,
+    0.6799999999999999
+   ],
+   "rot": -50,
+   "material": "PaintedMetalDarker"
+  },
+  {
+   "size": [
+    0.07,
+    0.75
+   ],
+   "loc": [
+    2.011283555449518,
+    0.6514230087749231,
+    0
+   ],
+   "rot": -50,
+   "material": "PaintedMetalDarker"
+  }
+ ],
+ "glow": {
+  "FNSSoftbox": [
+   1.0,
+   0.96,
+   0.9,
+   9.0
+  ]
+ },
+ "extra_lights": [
+  {
+   "loc": [
+    -3.2,
+    -3.0,
+    3.0
+   ],
+   "energy": 900,
+   "color": [
+    1.0,
+    0.72,
+    0.45
+   ],
+   "size": 0.6
+  },
+  {
+   "loc": [
+    2.2,
+    2.8,
+    3.2
+   ],
+   "energy": 1100,
+   "color": [
+    0.45,
+    0.62,
+    1.0
+   ],
+   "size": 0.4
+  }
+ ],
+ "atlas_dirs": [
+  "FNS-Decor-Pack/decals",
+  "FNS-Bulwark/decals",
+  "FNS-Bulwark-Passages/textures/fnstrims01"
+ ],
+ "paint": [
+  0.888,
+  0.871,
+  0.838
+ ],
+ "camera": {
+  "yaw": -24,
+  "pitch": 6,
+  "distance": 2.0
+ },
+ "fit": [
+  0.6,
+  0.86,
+  0.32,
+  0.93
+ ],
+ "room": {
+  "origin": [
+   -6.0,
+   3.5
+  ],
+  "floor_emit": 0.25,
+  "wall_emit": 0.08
+ },
+ "badge": "REQUIRES -LOADSCRIPTS"
 }

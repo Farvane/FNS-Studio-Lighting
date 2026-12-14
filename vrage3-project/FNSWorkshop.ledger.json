@@ -1,0 +1,44 @@
+{
+  "projectId": "8c513dcf-292c-40bb-a703-62ee9803b7b4",
+  "project": "FNS Studio Lighting",
+  "uploads": [
+    {
+      "time": "2026-12-14 06:54:27",
+      "item": "3856152031",
+      "version": "1.0.0",
+      "note": "First release: scripted vanilla version of the Studio Lighting plugin.",
+      "files": 30,
+      "bytes": 420132,
+      "manifestSha256": "9ea4c263879aa0d112940831a2caaa96a66756c931452f4bcf27530e30452504",
+      "scripts": {
+        "Scripts/Client/FnsModUi/FnsAvalonia.cs": "43fd0c430b649bf62c3034c68dc2fe8ee088e35a37628ec489f169c64e9fbce3",
+        "Scripts/Client/FnsModUi/FnsChord.cs": "d5c1cd294e047cb80ef4bfa13f6efe0a8ee99ba5ad6f33ae96bd1f4a68568c73",
+        "Scripts/Client/FnsModUi/FnsHook.cs": "3ec28ecae11eb18b9dd41ce331060f3e2afa759d63a90957f6fc080b174da4b5",
+        "Scripts/Client/FnsModUi/FnsModUi.cs": "3898fbadd827653e259722b0e8465a0e51908082ecd1c12bb18ecfb194733948",
+        "Scripts/Client/FnsModUi/FnsRadial.cs": "b1ecb1096ddb32b513314f9327938c1bcd8ab84b215b8deb45f3954d1af87e5e",
+        "Scripts/Client/FnsModUi/FnsReflect.cs": "367402386ff03fc8905ca1ed4c8e2a109e71be8d2d85e4f4d517536db637e6fd",
+        "Scripts/Client/FnsModUi/FnsScreen.cs": "4a8be90e4a4b05821bcf147f17b2e026916b75c53776e0718a31b87fa68efc88",
+        "Scripts/Client/FnsModUi/FnsUi.cs": "579ca5d8209e88fd4d19683504ba873e7bf7b114a3de8ccd77b2afdb5b7330fe",
+        "Scripts/Client/StudioLighting/ExtraLights.cs": "af50bdcdc2b95477a4dd8b262bd0124690d71a4624769a3f01a29c7e54eeb757",
+        "Scripts/Client/StudioLighting/LightingController.cs": "7176e539e2638c3f2dbde7b5b1145d9bfdb61757271a2ce4e801170881d3be5f",
+        "Scripts/Client/StudioLighting/LightingScreens.cs": "9ac2e2f3c7052d0abfc4bb28ce0c6340a2bee3f997525efe17a7036884e85fc8",
+        "Scripts/Client/StudioLighting/LightingSettings.cs": "ab6101a3fcb126cc94ce400ec1f990b8a29887f05586453f34bdd94f27fe7f3d",
+        "Scripts/Client/StudioLighting/LightingValues.cs": "5f07069b83d8df9cb68f2286421668e6095d5ca4b73276b2fb18a18115bf0d1f",
+        "Scripts/Client/StudioLighting/MiniJson.cs": "0e0532e5aa332289bdf8cbed8625aedcded4e8dc619d4b2573768b8f69d06976",
+        "Scripts/Client/StudioLighting/Rf.cs": "62db438846b0604ae6178e031867bd31e487199466fece87ffee82414e1d6a34",
+        "Scripts/Client/StudioLighting/SelfTest.cs": "8f84570412583dee8e0e5c4778af82a9358874d384ee31477731458534fb4481",
+        "Scripts/Client/StudioLighting/StudioApp.cs": "a1e688fc0de730c00063acccdeeba76760dd9ee6f73477c76681b05742b7ca75",
+        "Scripts/Client/StudioLighting/StudioLightingBridge.cs": "f9c214eba9233d07045bdc4746c56524d2f3e12f61ba3c56bf46a3e15bb45e97",
+        "Scripts/Client/StudioLighting/StudioLog.cs": "782f687e408a22b5a39e89e7c4af96d8c406d02299fae577d0a290b51143234e",
+        "Scripts/Client/StudioLighting/StudioScene.cs": "6bd8a70ad6cccbc1636453e898951e1834d2f85f3162cd650ae4b506da70a4b6",
+        "Scripts/Client/StudioLighting/Turntable.cs": "77be1945ac0b8ff97765c4dd6f824aece3614e17469f2307a9f6dbac048177c5"
+      },
+      "eResult": 1,
+      "ok": true,
+      "visibilitySent": "Private"
+    }
+  ],
+  "item": "3856152031",
+  "created": "2026-12-14 06:52:51",
+  "route": "FNS uploader (never Mod Hub)"
+}
