@@ -1,6 +1,6 @@
 {
   "format": "FNS-VRAGE3-source-snapshot-v1",
-  "status": "in development (mod-v1.0.0 branch); not uploaded",
+  "status": "in development (mod-v1.0.0 branch); self-test 10/10 in SE2 4.1.1.97; not uploaded",
   "source_archive": "source-assets.zip",
   "excluded": [],
   "files": {
@@ -105,8 +105,8 @@
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/Rf.cs": {
-      "bytes": 8447,
-      "sha256": "a2d4ff9de9a08e38f0d78b91b886fd0e9ae4c4b58bf7c3f29562d5b045c6f7c8",
+      "bytes": 8965,
+      "sha256": "62db438846b0604ae6178e031867bd31e487199466fece87ffee82414e1d6a34",
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/SelfTest.cs": {
