@@ -32,3 +32,18 @@ sun.
 
 Vanilla launch in a world (only Pulsar sessions can be driven without a person), multiplayer, Linux, UI scaling,
 gamepad, a world with a planet (planets blend their own lighting near the surface).
+
+## Owner playtest checklist (mod v1.0.0)
+
+Start SE2 with `-loadScripts` and without the Studio Lighting Pulsar plugin (or the mod stays idle). For a local test
+the MCP can mount the project: `game_launch_test(projects=["FNS Studio Lighting"], load_scripts=True, launcher="vanilla")`.
+
+1. Load a world, press **Ctrl+Alt+F6**: the FNS radial opens (Studio, Presets, Adjust, Compare, World, Turntable, Settings). Does the chord clash with anything?
+2. **Studio** on/off: studio lighting on, then the world's own lighting back.
+3. **Adjust**: drag each slider and tick each box; the view follows live. Do the game's slider and check box styles look right on the FNS panel? Is the screen too tall at your resolution?
+4. **Presets**: load Shadow check and Catalogue; save one under a name, rename it, delete it.
+5. **Compare**: Set A, load another preset, Set B, Toggle A/B a few times.
+6. **World** in a saved world: Use here, reload the world: the preset comes back on its own.
+7. **Turntable** 12 frames: the camera orbits, the HUD and your character are hidden, PNGs land in `Pictures\FNS Turntable`.
+8. Load a second world in the same session: studio lighting is still on (expected); turn it off and on.
+9. With FNS Build Tools (mod) also loaded: its radial has a Lighting sector that switches this mod.
