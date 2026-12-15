@@ -1,8 +1,10 @@
 {
   "format": "FNS-VRAGE3-source-snapshot-v1",
-  "status": "Workshop item 3856152031 (Private), v1.0.0 uploaded 2026-12-14 with workshop_publish; self-test 10/10 (+1 skip) in SE2 4.1.1.97",
+  "status": "Captured by FNS Dev MCP mod_snapshot",
   "source_archive": "source-assets.zip",
-  "excluded": [],
+  "excluded": [
+    "ModProject.modhub-metadata (local/Workshop metadata)"
+  ],
   "files": {
     "Assets/FNSModUiPlaceholder.png": {
       "bytes": 247,
@@ -85,23 +87,23 @@
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/LightingController.cs": {
-      "bytes": 21090,
-      "sha256": "7176e539e2638c3f2dbde7b5b1145d9bfdb61757271a2ce4e801170881d3be5f",
+      "bytes": 21905,
+      "sha256": "94130ac60bc924323152eee36f3dead7585cd422bef9f8eea23b61de7bff3b6e",
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/LightingScreens.cs": {
-      "bytes": 17208,
-      "sha256": "9ac2e2f3c7052d0abfc4bb28ce0c6340a2bee3f997525efe17a7036884e85fc8",
+      "bytes": 23380,
+      "sha256": "b96010b7f52f77d8d8ba134b3f12c02d2a7704f22742b590d27102176b3538f2",
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/LightingSettings.cs": {
-      "bytes": 14772,
-      "sha256": "ab6101a3fcb126cc94ce400ec1f990b8a29887f05586453f34bdd94f27fe7f3d",
+      "bytes": 16335,
+      "sha256": "d58bec28d4ec44e194d0c03348d73df339f66d70aeb3fbae567b149faff7c952",
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/LightingValues.cs": {
-      "bytes": 8995,
-      "sha256": "5f07069b83d8df9cb68f2286421668e6095d5ca4b73276b2fb18a18115bf0d1f",
+      "bytes": 9831,
+      "sha256": "9df8b544686f1595c74c6dd13e85f2c172d4e9b6040f54ac84c9d346721faf6f",
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/MiniJson.cs": {
@@ -115,13 +117,13 @@
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/SelfTest.cs": {
-      "bytes": 10806,
-      "sha256": "8f84570412583dee8e0e5c4778af82a9358874d384ee31477731458534fb4481",
+      "bytes": 14432,
+      "sha256": "38cf04f7db7df2f92a5eadf7e07e42b1bf76387a76b8ec4122b53c74a785a21c",
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/StudioApp.cs": {
-      "bytes": 19827,
-      "sha256": "a1e688fc0de730c00063acccdeeba76760dd9ee6f73477c76681b05742b7ca75",
+      "bytes": 19862,
+      "sha256": "b2bd80ece0250dc7926f497f53b4d097995044a8ae2deee806e39caffd8def4f",
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/StudioLightingBridge.cs": {
@@ -135,8 +137,8 @@
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/StudioScene.cs": {
-      "bytes": 10330,
-      "sha256": "6bd8a70ad6cccbc1636453e898951e1834d2f85f3162cd650ae4b506da70a4b6",
+      "bytes": 10763,
+      "sha256": "63053ec8d4d56761f953633e9ede5ce041822cf0450f716e3cbe7740d6453bfe",
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/Turntable.cs": {

@@ -12,6 +12,7 @@ using Keen.VRage.Core.Game.GameSystems.Gravity;
 using Keen.VRage.Core.Game.Systems;
 using Keen.VRage.DCS.Components;
 using Keen.VRage.Library.Mathematics;
+using Keen.VRage.Library.Threading;
 using Keen.VRage.Library.Utils;
 
 namespace Farvane.StudioLighting.Mod;
@@ -70,6 +71,13 @@ internal static class StudioScene
 
         return null;
     }
+
+    /// <summary>
+    /// True while <paramref name="app"/> loads or leaves a world (GameAppComponent._isTransitioning). Leaving sets it
+    /// before the save wait and the last frames of the old session. False when the game moved the flag.
+    /// </summary>
+    public static bool Transitioning(object? app) =>
+        Rf.TryGetValue(app, "_isTransitioning") is AtomicFlag flag && flag.IsSet;
 
     /// <summary>The loaded world: its persistent id and save name, or null until the save info has replicated.</summary>
     public static (string Id, string Name)? World()

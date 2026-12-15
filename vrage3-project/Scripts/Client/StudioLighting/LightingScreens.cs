@@ -1,6 +1,7 @@
 // FNS Studio Lighting (vanilla mod): the standard FNS screens (kit FnsScreen; docs/UI_STANDARDS.md section 3). The
-// plugin's one long settings screen becomes three: Adjust (every value, live), Presets (save, load, rename, delete) and
-// Settings (status, hotkey, debug, file). Sliders and check boxes are Avalonia controls built by reflection.
+// plugin's one long settings screen becomes four: Adjust (every value, live, saved on close), Presets (save, load, rename,
+// delete), Compare (the A/B pair) and Settings (status, hotkey, debug, file). Sliders, check boxes and lists are Avalonia
+// controls built by reflection.
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -34,6 +35,7 @@ internal sealed class LightingScreens
 
         if (!_adjust.Screen.IsOpen)
         {
+            SaveEdits();
             _adjust = null;
             return;
         }
@@ -49,6 +51,65 @@ internal sealed class LightingScreens
     }
 
     internal bool AdjustOpen => _adjust != null && _adjust.Screen.IsOpen;
+
+    /// <summary>Self-test access to a control of the open Adjust screen (slider label or check box key).</summary>
+    internal object? AdjustControl(string key) => _adjust?.Control(key);
+
+    /// <summary>Applies and saves what was changed on the Adjust screen (it closed, or the world is closing).</summary>
+    internal void SaveEdits()
+    {
+        if (_adjust == null)
+            return;
+
+        try
+        {
+            _adjust.Flush();
+            if (_adjust.Edited)
+                _app.SaveCurrent();
+
+            _adjust.Edited = false;
+        }
+        catch (Exception error)
+        {
+            // The values stay live for this session; the next save retries.
+            StudioLog.Info("Adjust: could not save the values: " + error.GetType().Name + ": " + error.Message);
+            _ui.Toast("The lighting values could not be saved: " + StudioLog.Describe(error));
+        }
+    }
+
+    /// <summary>"Compare": choose any two presets as A and B, and switch between them.</summary>
+    public void OpenCompare()
+    {
+        FnsScreen.Open(_ui, "Compare", screen =>
+        {
+            List<string> names = _app.Settings.PresetNames();
+            string first = Find(names, _app.CompareA) ?? BuiltInPresets.Studio;
+            string second = Find(names, _app.CompareB) ?? Other(names, first);
+            object a = List(names, first);
+            object b = List(names, second);
+            object pair = FnsAvalonia.Hint(string.Empty);
+            void Refresh() => FnsAvalonia.SetText(pair, _app.CompareA == null || _app.CompareB == null
+                ? "No pair set yet."
+                : "Pair in use: " + _app.CompareA + " / " + _app.CompareB + ". Showing " + (_app.ActivePreset ?? "custom values") + ".");
+            Refresh();
+            FnsAvalonia.Add(screen.Body, pair);
+            FnsAvalonia.Add(screen.Body, FnsAvalonia.Row(Label("A", 30), a, Label("B", 30), b));
+            FnsAvalonia.Add(screen.Body, FnsAvalonia.Row(
+                FnsAvalonia.Button("Set A/B", () => Run(screen, () =>
+                {
+                    _app.SetCompare(Selected(a), Selected(b));
+                    Refresh();
+                    return "A/B pair: " + _app.CompareA + " / " + _app.CompareB + ".";
+                }), 120),
+                FnsAvalonia.Button("Toggle A/B", () => Run(screen, () =>
+                {
+                    string now = _app.ToggleCompare();
+                    Refresh();
+                    return "Now showing " + now + ".";
+                }), 120)));
+            FnsAvalonia.Add(screen.Body, FnsAvalonia.Hint("Set the pair first; Toggle A/B is also in the menu (Compare) and turns studio lighting on."));
+        });
+    }
 
     public void OpenAdjust()
     {
@@ -206,6 +267,37 @@ internal sealed class LightingScreens
         return box;
     }
 
+    /// <summary>A drop-down list of names.</summary>
+    internal static object List(List<string> names, string selected)
+    {
+        object list = FnsAvalonia.Control("Controls.ComboBox");
+        FnsReflect.Set(list, "FontSize", FnsTokens.BodySize);
+        FnsReflect.Set(list, "Width", 280.0);
+        FnsReflect.Set(list, "ItemsSource", names);
+        FnsReflect.Set(list, "SelectedItem", selected);
+        return list;
+    }
+
+    internal static string? Selected(object list) => FnsReflect.Get(list, "SelectedItem") as string;
+
+    private static string? Find(List<string> names, string? wanted)
+    {
+        foreach (string name in names)
+            if (string.Equals(name, wanted, StringComparison.OrdinalIgnoreCase))
+                return name;
+
+        return null;
+    }
+
+    private static string Other(List<string> names, string taken)
+    {
+        foreach (string name in names)
+            if (!string.Equals(name, taken, StringComparison.OrdinalIgnoreCase))
+                return name;
+
+        return taken;
+    }
+
     internal static bool Checked(object box) => FnsReflect.Get(box, "IsChecked") is true;
 
     /// <summary>The Adjust screen: sliders and switches for every value, applied live.</summary>
@@ -217,6 +309,7 @@ internal sealed class LightingScreens
         private readonly Dictionary<string, object> _boxes = new Dictionary<string, object>(StringComparer.Ordinal);
         private object? _status;
         private object? _enabled;
+        private object? _reasons;
         private bool _loading;
 
         public AdjustView(FnsScreen screen, StudioApp app, Action changed)
@@ -229,6 +322,18 @@ internal sealed class LightingScreens
         public FnsScreen Screen { get; }
 
         public bool Dirty { get; private set; }
+
+        /// <summary>True after a change that is live but not saved yet.</summary>
+        public bool Edited { get; set; }
+
+        public object? Control(string key)
+        {
+            foreach (SliderRow row in _sliders)
+                if (row.Name == key)
+                    return row.Slider;
+
+            return _boxes.TryGetValue(key, out object? box) ? box : null;
+        }
 
         public void Build()
         {
@@ -270,6 +375,9 @@ internal sealed class LightingScreens
 
             FnsAvalonia.Add(Screen.Body, _status);
             FnsAvalonia.Add(Screen.Body, _enabled);
+            _reasons = FnsAvalonia.Hint(string.Empty);
+            FnsReflect.Set(_reasons, "MaxWidth", 420.0);
+            FnsAvalonia.Add(right, _reasons);
             FnsAvalonia.Add(Screen.Body, Scroll(FnsAvalonia.Row(left, right), 620));
             FnsAvalonia.Add(Screen.Body, FnsAvalonia.Row(
                 FnsAvalonia.Button("Default (FNS Studio)", () => Run(Screen, () =>
@@ -277,14 +385,8 @@ internal sealed class LightingScreens
                     _app.LoadPreset(BuiltInPresets.Studio);
                     Load(_app.Current);
                     return "Loaded " + BuiltInPresets.Studio + ".";
-                })),
-                FnsAvalonia.Button("Keep these values", () => Run(Screen, () =>
-                {
-                    Flush();
-                    _app.SaveCurrent();
-                    return "Saved. Name them on the Presets screen to keep them as a preset.";
                 }))));
-            FnsAvalonia.Add(Screen.Body, FnsAvalonia.Hint("Changes show at once on this client only; nothing in the world or save changes."));
+            FnsAvalonia.Add(Screen.Body, FnsAvalonia.Hint("Changes show at once on this client only and are kept when you close this screen. Name them under Presets to switch back to them later."));
             Load(current);
             RefreshStatus();
         }
@@ -306,7 +408,7 @@ internal sealed class LightingScreens
             Dirty = false;
             LightingValues v = _app.Current;
             foreach (SliderRow row in _sliders)
-                row.Write(v, (float)row.Value);
+                row.Write(v, row.Current);
 
             v.SunDisc = Checked(_boxes["SunDisc"]);
             v.SunFlares = Checked(_boxes["SunFlares"]);
@@ -315,7 +417,12 @@ internal sealed class LightingScreens
             v.EyeAdaptation = Checked(_boxes["EyeAdaptation"]);
             v.FixedKeyDirection = Checked(_boxes["FixedKeyDirection"]);
             v.BlackBackdrop = Checked(_boxes["BlackBackdrop"]);
+            // The slider template sets values again after it loads; that is not an edit.
+            if (v.SameAs(_app.Current))
+                return;
+
             _app.Preview(v);
+            Edited = true;
         }
 
         private void Load(LightingValues v)
@@ -324,7 +431,7 @@ internal sealed class LightingScreens
             try
             {
                 foreach (SliderRow row in _sliders)
-                    row.Value = row.Read(v);
+                    row.Load(row.Read(v));
 
                 Set("SunDisc", v.SunDisc);
                 Set("SunFlares", v.SunFlares);
@@ -341,6 +448,8 @@ internal sealed class LightingScreens
                 _loading = false;
                 Dirty = false;
             }
+
+            UpdateEnabledStates();
         }
 
         private void Set(string key, bool value) => FnsReflect.Set(_boxes[key], "IsChecked", (bool?)value);
@@ -350,8 +459,35 @@ internal sealed class LightingScreens
             if (_loading)
                 return;
 
+            UpdateEnabledStates();
             Dirty = true;
             _changed();
+        }
+
+        /// <summary>Controls that do nothing right now are off, with the reason under the switches.</summary>
+        private void UpdateEnabledStates()
+        {
+            bool keyAvailable = _app.KeyDirectionAvailable;
+            bool eye = Checked(_boxes["EyeAdaptation"]);
+            bool direction = keyAvailable && Checked(_boxes["FixedKeyDirection"]);
+            Enable("Exposure (EV)", !eye);
+            Enable("Key azimuth (°)", direction);
+            Enable("Key elevation (°)", direction);
+            Enable("FixedKeyDirection", keyAvailable);
+            string reasons = eye ? "Exposure is off while eye adaptation sets it." : string.Empty;
+            if (!direction)
+                reasons += (reasons.Length > 0 ? Environment.NewLine : string.Empty) + (keyAvailable
+                    ? "Key azimuth and elevation need a fixed key direction."
+                    : "The key direction cannot be fixed in this game build.");
+
+            if (_reasons != null)
+                FnsAvalonia.SetText(_reasons, reasons);
+        }
+
+        private void Enable(string key, bool on)
+        {
+            if (Control(key) is { } control)
+                FnsReflect.Set(control, "IsEnabled", on);
         }
 
         private void Add(object panel, string label, double min, double max, double step, string format,
@@ -377,10 +513,12 @@ internal sealed class LightingScreens
         private readonly object _text;
         private readonly string _format;
         private readonly double _step;
+        private float _loaded;
 
         public SliderRow(string label, double min, double max, double step, string format,
             Func<LightingValues, float> read, Action<LightingValues, float> write, Action changed)
         {
+            Name = label;
             Read = read;
             Write = write;
             _format = format;
@@ -401,18 +539,33 @@ internal sealed class LightingScreens
             Panel = FnsAvalonia.Row(Label(label, 230), _slider, _text);
         }
 
+        public string Name { get; }
+
+        public object Slider => _slider;
+
         public object Panel { get; }
 
         public Func<LightingValues, float> Read { get; }
 
         public Action<LightingValues, float> Write { get; }
 
-        public double Value
+        /// <summary>The value on show. One that was not moved stays exactly as loaded, also between two steps.</summary>
+        public float Current => Math.Abs(Value - Snap(_loaded)) < _step / 2 ? _loaded : (float)Value;
+
+        public void Load(float value)
+        {
+            _loaded = value;
+            Value = value;
+        }
+
+        private double Snap(double raw) => Math.Round(raw / _step) * _step;
+
+        private double Value
         {
             get
             {
                 double raw = FnsReflect.Get(_slider, "Value") is double d ? d : 0;
-                return Math.Round(raw / _step) * _step;
+                return Snap(raw);
             }
 
             set

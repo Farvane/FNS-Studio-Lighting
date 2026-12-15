@@ -183,6 +183,70 @@ internal sealed class SelfTest
             return open ? "Adjust, Presets and Settings opened and closed" : "FAIL no screen open";
         }, TimeSpan.FromSeconds(3), minWait: TimeSpan.FromSeconds(1));
 
+        Add("adjust-keeps-preset", () =>
+        {
+            _app.ApplyPreset("Catalogue");
+            _app.Screens!.OpenAdjust();
+        }, () =>
+        {
+            bool kept = _app.ActivePreset == "Catalogue" && _app.Current.SameAs(BuiltInPresets.Create("Catalogue")!);
+            return kept ? "opening Adjust left Catalogue in use" : "FAIL in use: " + (_app.ActivePreset ?? "custom values");
+        }, TimeSpan.FromSeconds(4), minWait: TimeSpan.FromSeconds(2));
+
+        Add("adjust-disabled-controls", null, () =>
+        {
+            LightingScreens screens = _app.Screens!;
+            bool before = On(screens, "Exposure (EV)") && On(screens, "Key azimuth (°)");
+            FnsReflect.Set(screens.AdjustControl("EyeAdaptation")!, "IsChecked", (bool?)true);
+            FnsReflect.Set(screens.AdjustControl("FixedKeyDirection")!, "IsChecked", (bool?)false);
+            bool after = !On(screens, "Exposure (EV)") && !On(screens, "Key azimuth (°)") && !On(screens, "Key elevation (°)");
+            return before && after ? "exposure and key angles follow their switches" : "FAIL before=" + before + " after=" + after;
+        }, TimeSpan.FromSeconds(2));
+
+        Add("adjust-saves-on-close", () =>
+        {
+            FnsReflect.Set(_app.Screens!.AdjustControl("Key light")!, "Value", 63.0);
+            CloseAll();
+        }, () =>
+        {
+            LightingValues saved = LightingSettings.Load(_app.SettingsFile, null).Current;
+            if (!Near(saved.KeyIntensity, 63f))
+                return null;
+
+            return Near(saved.Ambient, 0xD8 / 255f) && saved.EyeAdaptation && !saved.FixedKeyDirection
+                ? "key=63 and both switches on disk; untouched ambient exact"
+                : "FAIL ambient=" + saved.Ambient + " eye=" + saved.EyeAdaptation;
+        }, TimeSpan.FromSeconds(4));
+
+        Add("compare-screen", () => _app.Screens!.OpenCompare(), () =>
+        {
+            bool open = FnsUi.Session.AnyOpen;
+            object list = LightingScreens.List(_app.Settings.PresetNames(), "Catalogue");
+            CloseAll();
+            return open && LightingScreens.Selected(list) == "Catalogue" ? "opened; preset list selects" : "FAIL open=" + open + " selected=" + LightingScreens.Selected(list);
+        }, TimeSpan.FromSeconds(3), minWait: TimeSpan.FromSeconds(1));
+
+        Add("invalid-settings", null, () =>
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "fns-studio-selftest-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                string file = Path.Combine(folder, "settings.json");
+                File.WriteAllText(file, "{ broken");
+                var warnings = new List<string>();
+                LightingSettings fresh = LightingSettings.LoadOrReset(file, warnings, out bool readOnly);
+                fresh.Save(file);
+                bool kept = File.ReadAllText(Path.Combine(folder, "settings.invalid.json")) == "{ broken";
+                LightingSettings.Load(file, null);
+                return kept && !readOnly && warnings.Count == 1 ? "kept as settings.invalid.json; new file saved" : "FAIL kept=" + kept + " readOnly=" + readOnly;
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }, TimeSpan.FromSeconds(2));
+
         // An unsaved world (a new world before its first save) has no persistent id: per-world presets need a saved world.
         Add("world-info", null, () =>
         {
@@ -214,6 +278,9 @@ internal sealed class SelfTest
                 ? "world frame settings back, lights removed, sun released"
                 : null, TimeSpan.FromSeconds(5));
     }
+
+    private static bool On(LightingScreens screens, string key) =>
+        FnsReflect.Get(screens.AdjustControl(key) ?? throw new InvalidOperationException("no control " + key), "IsEnabled") is true;
 
     private void OpenScreens()
     {

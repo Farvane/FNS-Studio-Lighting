@@ -16,7 +16,7 @@ namespace Farvane.StudioLighting.Mod;
 public sealed class StudioApp : IFnsModUiApp
 {
     /// <summary>Mod version (tags mod-vX.Y.Z).</summary>
-    public const string Version = "1.0.0";
+    public const string Version = "1.1.0";
 
     private const string PluginAssembly = "FNSStudioLighting";
     private const string PowerIcon = "M12 3 V12 M6.3 6.3 A8 8 0 1 0 17.7 6.3";
@@ -39,6 +39,9 @@ public sealed class StudioApp : IFnsModUiApp
     private bool _pluginLoaded;
     private bool _readOnly;
     private Session? _session;
+    private Session? _settledSession;
+    private object? _gameApp;
+    private bool _leaving;
     private string? _worldId;
     private DateTime _worldCheckAt;
     private int _worldChecks;
@@ -75,6 +78,8 @@ public sealed class StudioApp : IFnsModUiApp
 
     internal LightingSettings Settings => _settings;
 
+    internal bool KeyDirectionAvailable => _controller?.KeyDirectionAvailable == true;
+
     internal string? LightsProblem => _lights?.Problem;
 
     internal bool LightsActive => _lights?.Active == true;
@@ -88,7 +93,10 @@ public sealed class StudioApp : IFnsModUiApp
     /// <inheritdoc/>
     public void Start(FnsUi ui)
     {
-        _settings = LoadOrReset(_file);
+        _settings = LightingSettings.LoadOrReset(_file, _loadWarnings, out _readOnly);
+        foreach (string warning in _loadWarnings)
+            StudioLog.Info(warning);
+
         StudioLog.DebugEnabled = _settings.DebugLogging;
         _pluginLoaded = IsPluginLoaded();
         _hotkey = ParseHotkey(_settings.Hotkey);
@@ -120,9 +128,10 @@ public sealed class StudioApp : IFnsModUiApp
             _turntable?.Abort("the world changed");
         }
 
+        CheckLeaving(session);
         if (!StandingDown)
         {
-            _controller!.Tick(session);
+            _controller!.Tick(session, _leaving);
             _lights!.Tick(session);
             _turntable!.Tick();
             CheckWorld();
@@ -132,6 +141,32 @@ public sealed class StudioApp : IFnsModUiApp
         _selfTest?.Tick(ui);
         if (_hotkey != null && _hotkey.Pressed(ui) && !ui.AnyOpen && !(_turntable?.Running ?? false))
             OpenRadial(ui);
+    }
+
+    /// <summary>
+    /// The game sets its transition flag both while a world loads and while one is left. Only a session that has already
+    /// run without the flag is being left; a cancelled transition clears the flag and the lighting comes back.
+    /// </summary>
+    private void CheckLeaving(Session? session)
+    {
+        _gameApp ??= StudioScene.App();
+        bool transitioning = StudioScene.Transitioning(_gameApp);
+        if (!transitioning)
+            _settledSession = session;
+
+        bool leaving = transitioning && session != null && ReferenceEquals(session, _settledSession);
+        if (leaving == _leaving)
+            return;
+
+        _leaving = leaving;
+        if (leaving)
+        {
+            StudioLog.Info("leaving the world: its own lighting comes back");
+            _screens!.SaveEdits();
+            _turntable!.Abort("the world is closing");
+        }
+
+        UpdateLights();
     }
 
     // ---- Actions (also used by the screens, the bridge and the self-test) ----
@@ -258,7 +293,7 @@ public sealed class StudioApp : IFnsModUiApp
     private void Commit(LightingSettings next)
     {
         if (_readOnly)
-            throw new InvalidOperationException("settings.json could not be read; fix or delete it and restart SE2 (it is not overwritten)");
+            throw new InvalidOperationException("settings.json could not be read or backed up; fix or delete it and restart SE2 (it is not overwritten)");
 
         next.Save(_file);
         _settings = next;
@@ -276,7 +311,7 @@ public sealed class StudioApp : IFnsModUiApp
     private void UpdateLights()
     {
         LightingValues v = _settings.Current;
-        _lights?.Set(_settings.Enabled && !StandingDown, v.FillLight, v.RimLight);
+        _lights?.Set(_settings.Enabled && !StandingDown && !_leaving, v.FillLight, v.RimLight);
     }
 
     /// <summary>When a world loads, applies its preset (studio lighting turns on). Save info arrives up to ~30 s late.</summary>
@@ -373,6 +408,7 @@ public sealed class StudioApp : IFnsModUiApp
         string? noPreset = active.Length == 0 ? "Load or save a preset first (custom values have no name)" : null;
         return new[]
         {
+            new FnsRadialItem("Choose A and B…") { Run = () => _screens!.OpenCompare() },
             new FnsRadialItem("Toggle A/B")
             {
                 Disabled = () => _settings.CompareA == null || _settings.CompareB == null ? "Set A and B first" : null,
@@ -459,27 +495,6 @@ public sealed class StudioApp : IFnsModUiApp
     }
 
     // ---- Startup helpers ----
-
-    /// <summary>An unreadable file is left as it is; the mod runs on defaults and refuses to save over it.</summary>
-    private LightingSettings LoadOrReset(string file)
-    {
-        try
-        {
-            LightingSettings settings = LightingSettings.Load(file, _loadWarnings);
-            foreach (string warning in _loadWarnings)
-                StudioLog.Info(warning);
-
-            return settings;
-        }
-        catch (Exception error) when (error is FormatException || error is IOException || error is UnauthorizedAccessException)
-        {
-            _readOnly = true;
-            string message = "settings.json could not be read (" + error.Message + "); running on the defaults and not saving over it.";
-            _loadWarnings.Add(message);
-            StudioLog.Info(message);
-            return new LightingSettings();
-        }
-    }
 
     private static FnsChord? ParseHotkey(string text)
     {

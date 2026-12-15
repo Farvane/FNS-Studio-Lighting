@@ -1,7 +1,8 @@
 // FNS Studio Lighting (vanilla mod): settings.json. Port of the plugin's ClientPlugin/Settings.cs (the master for preset
 // rules) without LINQ or System.Text.Json. The file keeps the plugin's layout (Enabled, Current, ActivePreset, Presets,
 // CompareA/B, WorldPresets), so a plugin settings.json can be copied in; the mod adds Hotkey, DebugLogging and two test
-// switches. A preset that does not parse is skipped and reported; a file that does not load is never overwritten.
+// switches. A preset that does not parse is skipped and reported; a file that does not load is kept as
+// settings.invalid.json before a new one is written.
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -71,6 +72,39 @@ internal sealed class LightingSettings
             return new LightingSettings();
 
         return Parse(File.ReadAllText(file), warnings);
+    }
+
+    /// <summary>
+    /// Loads <paramref name="file"/>. One that is not valid is copied to settings.invalid.json and the defaults are used
+    /// (the plugin's rule). When it cannot be read or copied, <paramref name="readOnly"/> is true: never save over it.
+    /// </summary>
+    public static LightingSettings LoadOrReset(string file, ICollection<string> warnings, out bool readOnly)
+    {
+        readOnly = false;
+        try
+        {
+            return Load(file, warnings);
+        }
+        catch (FormatException error)
+        {
+            try
+            {
+                File.Copy(file, Path.Combine(Path.GetDirectoryName(file)!, "settings.invalid.json"), true);
+                warnings.Add("settings.json could not be read (" + error.Message + "); kept as settings.invalid.json and started from the defaults.");
+            }
+            catch (Exception copy) when (copy is IOException || copy is UnauthorizedAccessException)
+            {
+                readOnly = true;
+                warnings.Add("settings.json could not be read (" + error.Message + ") or backed up (" + copy.Message + "); running on the defaults and not saving over it.");
+            }
+        }
+        catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+        {
+            readOnly = true;
+            warnings.Add("settings.json could not be read (" + error.Message + "); running on the defaults and not saving over it.");
+        }
+
+        return new LightingSettings();
     }
 
     public static LightingSettings Parse(string json, ICollection<string>? warnings)
@@ -341,7 +375,7 @@ internal sealed class LightingSettings
     public string NextCompare()
     {
         if (CompareA == null || CompareB == null || !HasPreset(CompareA) || !HasPreset(CompareB))
-            throw new ArgumentException("Choose the A and B presets first (radial: Compare, Set A or Set B)");
+            throw new ArgumentException("Choose the A and B presets first (radial: Compare, Choose A and B)");
 
         return string.Equals(ActivePreset, CompareA, StringComparison.OrdinalIgnoreCase) ? CompareB : CompareA;
     }

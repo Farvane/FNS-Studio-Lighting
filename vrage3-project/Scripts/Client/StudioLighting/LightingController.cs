@@ -5,8 +5,9 @@
 //   baseline, so a world load is seen on the next frame and studio lighting goes on top of it again;
 // - the per-frame prefix on SunRenderSessionComponent.UpdateSun becomes the component's own sticky debug override
 //   (ISunDebug.Override, degrees), set again when it changes or a new session brings a new component;
-// - the plugin's restore before Disconnect/ExitGame has no equivalent (mod scripts stop with the world). Ownership is
-//   kept in AppDomain data instead, so the next session (or a reloaded script assembly) still recognises our profile.
+// - the plugin's restore before Disconnect becomes a look at the game's transition flag (StudioScene.Transitioning): the
+//   game sets it, waits for saving and runs about 15 more frames before it drops the world, so the last frames restore.
+//   Ownership is also kept in AppDomain data, so a later session still recognises our profile if those frames never ran.
 // Render-only: nothing is sent to the server, saved, or written to definitions.
 #nullable enable
 using System;
@@ -81,6 +82,9 @@ internal sealed class LightingController
     /// <summary>True while the fixed key direction is held on at least one sun component.</summary>
     public bool KeyDirectionHeld => _ownedSuns.Count > 0;
 
+    /// <summary>False when this game build has no sun component the fixed key direction can hold.</summary>
+    public bool KeyDirectionAvailable { get; } = SunType() is { } sun && typeof(ISunDebug).IsAssignableFrom(sun);
+
     public void SetEnabled(bool enabled)
     {
         _enabled = enabled;
@@ -108,8 +112,11 @@ internal sealed class LightingController
         _sunCountdown = 0;
     }
 
-    /// <summary>Once per client frame (UI thread).</summary>
-    public void Tick(Session? session)
+    /// <summary>
+    /// Once per client frame (UI thread). <paramref name="leaving"/>: the game is about to drop this world, so it gets
+    /// its own lighting back; the setting stays on and the next world is lit on its own baseline.
+    /// </summary>
+    public void Tick(Session? session, bool leaving)
     {
         if (!_supported)
             return;
@@ -124,6 +131,15 @@ internal sealed class LightingController
                     Restore("disabled");
                 else if (active != null && service != null)
                     RecoverOwnership(service, active, restore: true);
+
+                return;
+            }
+
+            if (leaving)
+            {
+                _replacements.Clear();
+                if (_applied)
+                    Restore("leaving the world");
 
                 return;
             }
@@ -416,7 +432,7 @@ internal sealed class LightingController
     private static List<ISunDebug> Suns(Session? client)
     {
         var suns = new List<ISunDebug>();
-        Type? type = Rf.TypeOrNull("Keen.VRage.Render.SessionComponents.SunRenderSessionComponent", "VRage.Render");
+        Type? type = SunType();
         if (type == null)
             return suns;
 
@@ -428,6 +444,9 @@ internal sealed class LightingController
 
         return suns;
     }
+
+    private static Type? SunType() =>
+        Rf.TypeOrNull("Keen.VRage.Render.SessionComponents.SunRenderSessionComponent", "VRage.Render");
 
     // ---- Frame profile ----
 

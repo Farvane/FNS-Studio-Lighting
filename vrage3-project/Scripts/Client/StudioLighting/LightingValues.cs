@@ -91,6 +91,17 @@ public sealed class LightingValues
         v.FixedKeyDirection ? v.KeyAzimuth.ToString("0", CultureInfo.InvariantCulture) + "/" + v.KeyElevation.ToString("0", CultureInfo.InvariantCulture) : "world",
         v.FillLight, v.RimLight);
 
+    /// <summary>True when both would light the scene the same.</summary>
+    public bool SameAs(LightingValues other) =>
+        Near(KeyIntensity, other.KeyIntensity) && Near(Ambient, other.Ambient) && Near(IndirectFill, other.IndirectFill) &&
+        Near(SkyboxBrightness, other.SkyboxBrightness) && Near(Exposure, other.Exposure) && SunDisc == other.SunDisc &&
+        SunFlares == other.SunFlares && Shadows == other.Shadows && Bloom == other.Bloom && EyeAdaptation == other.EyeAdaptation &&
+        BlackBackdrop == other.BlackBackdrop && FixedKeyDirection == other.FixedKeyDirection &&
+        Near(KeyAzimuth, other.KeyAzimuth) && Near(KeyElevation, other.KeyElevation) &&
+        Near(FillLight, other.FillLight) && Near(RimLight, other.RimLight);
+
+    private static bool Near(float a, float b) => Math.Abs(a - b) < 0.001f;
+
     /// <summary>Reads a value written by <see cref="Write"/> (or by the plugin's settings.json); unknown members are ignored.</summary>
     internal static LightingValues Read(Dictionary<string, object?> o)
     {

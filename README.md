@@ -99,13 +99,13 @@ with normal game lighting.
 
 **FNS Studio Lighting** is the same tool as a scripted Space Engineers 2 mod: no Pulsar needed. It is
 **script-only**: SE2 runs mod scripts only when started with the `-loadScripts` launch option (Steam > Space
-Engineers 2 > Properties > Launch options). Without it the mod does nothing. Validated on SE2 4.1.1.97 (mod v1.0.0).
+Engineers 2 > Properties > Launch options). Without it the mod does nothing. Validated on SE2 4.1.1.97 (mod v1.1.0).
 
 ### Use
 
 - **Ctrl+Alt+F6** opens the FNS menu: **Studio** (on/off), **Presets** (load a built-in or saved preset; it turns
-  studio lighting on), **Adjust** (every value of the table above, live, with sliders and switches), **Compare**
-  (set A or B to the preset in use, toggle A/B), **World** (this world loads the preset in use), **Turntable**
+  studio lighting on), **Adjust** (every value of the table above, live, kept when you close it), **Compare**
+  (choose any two presets as A and B, toggle A/B), **World** (this world loads the preset in use), **Turntable**
   (12, 24, 36 or 72 frames) and **Settings** (status, hotkey, debug logging). Clear the hotkey in Settings to turn it off.
 - Presets and settings live in `%AppData%\SpaceEngineers2\FNS\StudioLighting\settings.json`. It has the plugin's
   layout, so a plugin `settings.json` can be copied there (with the game closed) to reuse its presets.
@@ -120,11 +120,9 @@ looks at the renderer's active frame configuration every frame and puts studio l
 that is not its own. The fixed key direction uses the sun component's own sticky debug override instead of a prefix
 on its per-frame update. The fill and rim lights and the turntable run from the frame tick instead of timers.
 
-One behaviour is new: the plugin gave the world its lighting back when you left a world (a prefix on Disconnect and
-ExitGame); mod scripts stop with the world, so studio lighting **stays on in the next world of the same game
-session** (the engine only republishes frame settings when the definitions change). The mod recognises its own
-profile there and keeps working; turn studio lighting off before loading a world without the mod, or restart.
-Multiplayer has not been validated. See [docs/VANILLA_MOD.md](docs/VANILLA_MOD.md) for the parity table and tests.
+When you leave a world, the mod gives it its own lighting back, as the plugin does: it sees the game start the
+transition and restores in the last frames (mod v1.0.0 left studio lighting on in the next world). Since v1.1.0 the mod
+has every function of the plugin. Multiplayer has not been validated. See [docs/VANILLA_MOD.md](docs/VANILLA_MOD.md) for the parity table and tests.
 
 ### Source
 
