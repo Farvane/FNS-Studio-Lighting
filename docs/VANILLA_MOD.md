@@ -37,10 +37,13 @@ Further checks the same night (2026-12-14):
   mod's profile (key light 40, ownership recognised).
 - **Vanilla launch** (no Pulsar) with `-loadScripts`: both mods compile and the game reaches the main menu.
 
+**Owner playtest (2026-12-14): full pass.** Vanilla launch (no Pulsar) with `-loadScripts`, both FNS mods mounted,
+new empty Creative world: every step of the checklist below passed, including the chord, radial and screens. The game
+log stayed clean.
+
 ## Not tested
 
-A person using the chord, radial and screens (the game's screenshot cannot capture Avalonia screens), loading a world
-in a vanilla launch (only Pulsar sessions can be driven without a person), multiplayer, Linux, UI scaling, gamepad.
+Multiplayer, Linux, UI scaling, gamepad.
 
 ## Owner playtest checklist (mod v1.0.0)
 
