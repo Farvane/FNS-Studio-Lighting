@@ -371,6 +371,9 @@ internal sealed class LightingSettings
         return copy;
     }
 
+    /// <summary>True when A and B are both existing presets.</summary>
+    public bool CompareReady() => CompareA != null && CompareB != null && HasPreset(CompareA) && HasPreset(CompareB);
+
     /// <summary>The preset the A/B toggle loads next: B while A is active, otherwise A.</summary>
     public string NextCompare()
     {

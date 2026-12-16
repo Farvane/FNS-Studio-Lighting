@@ -58,6 +58,16 @@ Leaving a world, with Catalogue and the fill and rim lights on (renderer read ba
 Test trap: call `IGameApp.Disconnect()` on the main thread. Posted through Avalonia's dispatcher, Keen's
 `SynchronizationContext` is null and `GameAppComponent.NextFrame()` crashes the game.
 
+**Vanilla SE2 without Pulsar (2026-12-15, live access through the private se-mcp build):** v1.1.0 passed before and
+after the window rework below; the final run was 16 pass, 1 skip (world-info), 0 fail, plus leaving to the menu, loading
+from inside a world, and the hotkey setting with simulated keys.
+
+**Windows reworked after a usability review (kit 0.3.0):** Adjust, Presets and Compare sit at the left edge without the
+usual dimming, so the light can be judged while it changes (a deliberate exception to the kit's centred, dimmed window).
+Disabled sliders fade (the game's theme makes them brighter). Presets follows Load (it kept the old name), asks before
+replacing or deleting, and needs a name before Save or Rename. Compare saves the pair as it is chosen and has Show A and
+Show B. The hotkey is set by pressing it. World and Turntable entries say why they cannot be used.
+
 ## Not tested
 
 Multiplayer, Linux, UI scaling, gamepad.
@@ -67,11 +77,11 @@ Multiplayer, Linux, UI scaling, gamepad.
 Start SE2 with `-loadScripts` and without the Studio Lighting Pulsar plugin (or the mod stays idle). For a local test
 the MCP can mount the project: `game_launch_test(projects=["FNS Studio Lighting"], load_scripts=True, launcher="vanilla")`.
 
-1. Load a world, press **Ctrl+Alt+F6**: the FNS radial opens (Studio, Presets, Adjust, Compare, World, Turntable, Settings). Does the chord clash with anything?
+1. Load a world, press **Ctrl+Alt+F6**: the FNS radial opens (Studio, Presets, Adjust, Compare, World, Turntable, Settings). In Settings, press the hotkey button and then new keys; Default brings it back.
 2. **Studio** on/off: studio lighting on, then the world's own lighting back.
-3. **Adjust**: drag each slider and tick each box; the view follows live. Close it, restart the game: the values are still there. Exposure greys out with eye adaptation on, the key angles without a fixed key direction. Do the game's slider and check box styles look right on the FNS panel? Is the screen too tall at your resolution?
-4. **Presets**: load Shadow check and Catalogue; save one under a name, rename it, delete it.
-5. **Compare**: Choose A and B… from the lists, Toggle A/B a few times (screen and radial).
+3. **Adjust**: drag each slider and tick each box; the view follows live. Close it, restart the game: the values are still there. Exposure greys out with eye adaptation on, the key angles without a fixed key direction. Does the window leave enough of the view free at your resolution?
+4. **Presets**: load Shadow check and Catalogue; save one under a name, save again under the same name (it asks), rename it, delete it (it asks).
+5. **Compare**: choose two presets, Show A and Show B; then Toggle A/B from the radial.
 6. **World** in a saved world: Use here, reload the world: the preset comes back on its own.
 7. **Turntable** 12 frames: the camera orbits, the HUD and your character are hidden, PNGs land in `Pictures\FNS Turntable`.
 8. With studio lighting on, exit to the main menu and load a world **without** the mod: its own lighting is back. Load a world with the mod: studio lighting comes on again.

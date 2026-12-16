@@ -71,6 +71,9 @@ internal sealed class LightingController
 
     public bool IsSupported => _supported;
 
+    /// <summary>True until the next frame or world applies the profile.</summary>
+    public bool IsWaiting => Status == Waiting;
+
     public string? RunningBuild { get; }
 
     /// <summary>Settings this game build does not have; each one is skipped, the rest still apply.</summary>

@@ -23,7 +23,7 @@ public sealed class StudioApp : IFnsModUiApp
     private const string PresetsIcon = "M6 3 H18 V21 L12 16 L6 21 Z";
     private const string AdjustIcon = "M4 6 H20 M4 12 H20 M4 18 H20 M9 4 V8 M15 10 V14 M7 16 V20";
     private const string CompareIcon = "M4 5 H11 V19 H4 Z M13 5 H20 V19 H13 Z";
-    private const string WorldIcon = "M12 3 A9 9 0 1 0 12.01 3 M3 12 H21 M12 3 C8 8 8 16 12 21 M12 3 C16 8 16 16 12 21";
+    private const string WorldIcon = "M12 3 A9 9 0 1 0 12.01 3 M3 12 H21 M12 3 A4.5 9 0 0 0 12 21 A4.5 9 0 0 0 12 3";
     private const string TurntableIcon = "M4 12 A8 4 0 1 0 20 12 A8 4 0 1 0 4 12 M12 4 V12 M17 15 L20 12 L21 16";
     private const string SettingsIcon = "M12 8 A4 4 0 1 0 12.01 8 M12 2 V5 M12 19 V22 M2 12 H5 M19 12 H22 M5 5 L7 7 M17 17 L19 19 M5 19 L7 17 M17 7 L19 5";
 
@@ -63,6 +63,13 @@ public sealed class StudioApp : IFnsModUiApp
     internal string Status => StandingDown
         ? "Standing down: the Studio Lighting Pulsar plugin is loaded and owns the lighting"
         : _controller?.Status ?? "Starting";
+
+    /// <summary>What keeps studio lighting from showing (or limits it), or null when it is fine or off.</summary>
+    internal string? Problem => StandingDown ? Status
+        : !Enabled || _controller == null || _controller.IsWaiting || (_controller.Applied && _controller.Unavailable.Count == 0) ? null
+        : Status;
+
+    internal string PlainStatus => Problem ?? (Enabled ? "on" : "off");
 
     internal LightingController? Controller => _controller;
 
@@ -216,6 +223,13 @@ public sealed class StudioApp : IFnsModUiApp
         return name + ": " + Status;
     }
 
+    /// <summary><see cref="ApplyPreset"/> with a message for players.</summary>
+    internal string LoadMessage(string name)
+    {
+        ApplyPreset(name);
+        return name + (Problem == null ? " is on." : ": " + Problem);
+    }
+
     internal void SavePreset(string name) => Commit(_settings.WithPreset(name));
 
     internal void DeletePreset(string name) => Commit(_settings.WithoutPreset(name));
@@ -223,6 +237,10 @@ public sealed class StudioApp : IFnsModUiApp
     internal void RenamePreset(string from, string to) => Commit(_settings.WithRenamedPreset(from, to));
 
     internal void SetCompare(string? a, string? b) => Commit(_settings.WithCompare(a, b));
+
+    /// <summary>Shows A or B of the pair; turns studio lighting on.</summary>
+    internal void ShowCompare(bool first) =>
+        ApplyPreset((first ? _settings.CompareA : _settings.CompareB) ?? throw new InvalidOperationException("Choose A and B first"));
 
     /// <summary>Loads B while A is in use, otherwise A; turns studio lighting on.</summary>
     internal string ToggleCompare()
@@ -268,7 +286,7 @@ public sealed class StudioApp : IFnsModUiApp
         next.Hotkey = chord;
         Commit(next);
         _hotkey = parsed;
-        return parsed == null ? "Hotkey off. Turn it back on here (Settings)." : "Hotkey saved: " + parsed.Text + ".";
+        return parsed == null ? "Hotkey off. Without it the menu cannot be opened: set one before you close this window." : "The menu now opens with " + parsed.Text + ".";
     }
 
     internal string SetDebug(bool on)
@@ -277,7 +295,7 @@ public sealed class StudioApp : IFnsModUiApp
         next.DebugLogging = on;
         Commit(next);
         StudioLog.DebugEnabled = on;
-        return "Debug logging " + (on ? "on" : "off") + ".";
+        return on ? "Detailed logging is on." : "Detailed logging is off.";
     }
 
     /// <summary>Restores settings captured before a self-test (written straight to disk and applied).</summary>
@@ -394,7 +412,7 @@ public sealed class StudioApp : IFnsModUiApp
             items.Add(new FnsRadialItem(name)
             {
                 IsOn = () => string.Equals(_settings.ActivePreset, name, StringComparison.OrdinalIgnoreCase) && Enabled,
-                Run = () => ToastResult(FnsUi.Session, () => ApplyPreset(name)),
+                Run = () => ToastResult(FnsUi.Session, () => LoadMessage(name)),
             });
         }
 
@@ -404,74 +422,67 @@ public sealed class StudioApp : IFnsModUiApp
 
     private IReadOnlyList<FnsRadialItem> CompareRing()
     {
-        string active = _settings.ActivePreset ?? string.Empty;
-        string? noPreset = active.Length == 0 ? "Load or save a preset first (custom values have no name)" : null;
+        string? noPair = _settings.CompareReady() ? null : "Choose A and B first";
+        FnsRadialItem Side(string letter, string? preset, bool first) => new FnsRadialItem(letter + (noPair != null ? string.Empty : ": " + preset))
+        {
+            IsOn = () => noPair == null && Enabled && string.Equals(_settings.ActivePreset, preset, StringComparison.OrdinalIgnoreCase),
+            Disabled = () => noPair,
+            Run = () => ToastResult(FnsUi.Session, () =>
+            {
+                ShowCompare(first);
+                return "Showing " + letter + ": " + preset + ".";
+            }),
+        };
         return new[]
         {
-            new FnsRadialItem("Choose A and B…") { Run = () => _screens!.OpenCompare() },
             new FnsRadialItem("Toggle A/B")
             {
-                Disabled = () => _settings.CompareA == null || _settings.CompareB == null ? "Set A and B first" : null,
-                Run = () => ToastResult(FnsUi.Session, () => "Compare: " + ToggleCompare()),
+                Disabled = () => noPair,
+                Run = () => ToastResult(FnsUi.Session, () => "Showing " + ToggleCompare() + "."),
             },
-            new FnsRadialItem("Set A: " + (active.Length == 0 ? "—" : active))
-            {
-                Disabled = () => noPreset,
-                Run = () => ToastResult(FnsUi.Session, () => SetPair(active, true)),
-            },
-            new FnsRadialItem("Set B: " + (active.Length == 0 ? "—" : active))
-            {
-                Disabled = () => noPreset,
-                Run = () => ToastResult(FnsUi.Session, () => SetPair(active, false)),
-            },
+            Side("A", _settings.CompareA, true),
+            Side("B", _settings.CompareB, false),
+            new FnsRadialItem("Choose A and B…") { Run = () => _screens!.OpenCompare() },
         };
-    }
-
-    private string SetPair(string preset, bool a)
-    {
-        string? other = a ? _settings.CompareB : _settings.CompareA;
-        LightingSettings next = _settings.Clone();
-        if (a)
-            next.CompareA = preset;
-        else
-            next.CompareB = preset;
-
-        if (other != null && string.Equals(other, preset, StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("A and B are the same preset");
-
-        Commit(next);
-        return "A: " + (next.CompareA ?? "—") + " · B: " + (next.CompareB ?? "—");
     }
 
     private IReadOnlyList<FnsRadialItem> WorldRing()
     {
         string? active = _settings.ActivePreset;
+        (string Id, string Name, string? Preset)? world = World();
+        string? noWorld = world == null ? "Save this world first (after loading a saved world, wait a few seconds)" : null;
         return new[]
         {
-            new FnsRadialItem("Use " + (active ?? "—") + " here")
+            new FnsRadialItem("Always use " + (active ?? "a preset") + " here")
             {
-                Disabled = () => active == null ? "Load or save a preset first (custom values have no name)" : null,
+                Disabled = () => noWorld ?? (active == null ? "Load or save a preset first" : null),
                 Run = () => ToastResult(FnsUi.Session, () => SetWorldPreset(active)),
             },
-            new FnsRadialItem("Forget this world") { Run = () => ToastResult(FnsUi.Session, () => SetWorldPreset(null)) },
-            new FnsRadialItem("Show")
+            new FnsRadialItem("Stop using a preset here")
             {
+                Disabled = () => noWorld ?? (world?.Preset == null ? "This world has no preset of its own" : null),
+                Run = () => ToastResult(FnsUi.Session, () => SetWorldPreset(null)),
+            },
+            new FnsRadialItem("What does this world use?")
+            {
+                Disabled = () => noWorld,
                 Run = () => ToastResult(FnsUi.Session, () => World() is { } w
-                    ? "\"" + w.Name + "\" " + (w.Preset == null ? "picks no preset." : "loads " + w.Preset + " when it loads.")
-                    : "The world's save info has not arrived yet; try again in a few seconds."),
+                    ? "\"" + w.Name + "\" " + (w.Preset == null ? "has no preset of its own." : "loads " + w.Preset + " each time.")
+                    : "The world is still loading; try again in a few seconds."),
             },
         };
     }
 
     private IReadOnlyList<FnsRadialItem> TurntableRing()
     {
+        string? noGrid = StudioScene.LookedAtGrid() == null ? "Look at a grid first" : null;
         var items = new List<FnsRadialItem>();
         foreach (int frames in new[] { 12, 24, 36, 72 })
         {
             int n = frames;
             items.Add(new FnsRadialItem(n + " frames")
             {
-                Disabled = () => _turntable!.Running ? "A capture is running" : null,
+                Disabled = () => _turntable!.Running ? "A capture is running" : noGrid,
                 Run = () => ToastResult(FnsUi.Session, () => StartTurntable(n)),
             });
         }

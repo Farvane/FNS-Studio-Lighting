@@ -247,6 +247,19 @@ internal sealed class SelfTest
             }
         }, TimeSpan.FromSeconds(2));
 
+        Add("presets-show-in-use", () =>
+        {
+            _app.ApplyPreset(BuiltInPresets.Studio);
+            _app.Screens!.OpenPresets();
+        }, () =>
+        {
+            bool before = Shows("In use: FNS Studio");
+            Press("Load", 2);
+            bool after = Shows("In use: Catalogue");
+            CloseAll();
+            return before && after ? "the line follows Load" : "FAIL before=" + before + " after=" + after;
+        }, TimeSpan.FromSeconds(3), minWait: TimeSpan.FromSeconds(1));
+
         // An unsaved world (a new world before its first save) has no persistent id: per-world presets need a saved world.
         Add("world-info", null, () =>
         {
@@ -277,6 +290,61 @@ internal sealed class SelfTest
             _app.Controller!.WorldFrameActive() && !_app.LightsActive && !_app.Controller.KeyDirectionHeld
                 ? "world frame settings back, lights removed, sun released"
                 : null, TimeSpan.FromSeconds(5));
+    }
+
+    private static object TopBody()
+    {
+        var open = (List<IFnsClosable>)typeof(FnsUi).GetField("_open", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(FnsUi.Session)!;
+        return FnsReflect.Get(open[open.Count - 1], "Body")!;
+    }
+
+    /// <summary>Every control under <paramref name="root"/> (panels and scroll viewers).</summary>
+    private static void Collect(object root, List<object> found)
+    {
+        found.Add(root);
+        if (root.GetType().GetProperty("Children")?.GetValue(root) is System.Collections.IEnumerable children)
+        {
+            foreach (object? child in children)
+                if (child != null)
+                    Collect(child, found);
+        }
+        else if (root.GetType().Name == "ScrollViewer" && FnsReflect.Get(root, "Content") is { } content)
+        {
+            Collect(content, found);
+        }
+    }
+
+    private static List<object> Controls()
+    {
+        var found = new List<object>();
+        Collect(TopBody(), found);
+        return found;
+    }
+
+    private static bool Shows(string text)
+    {
+        foreach (object control in Controls())
+            if (control.GetType().Name == "TextBlock" && FnsAvalonia.TextOf(control) == text)
+                return true;
+
+        return false;
+    }
+
+    /// <summary>Clicks the button labelled <paramref name="label"/> (0 = the first one).</summary>
+    private static void Press(string label, int index)
+    {
+        foreach (object control in Controls())
+        {
+            if (control.GetType().Name != "Button" || !Equals(FnsReflect.Get(control, "Content"), label) || index-- > 0)
+                continue;
+
+            object click = FnsReflect.Avalonia("Avalonia.Controls.Button").GetField("ClickEvent")!.GetValue(null)!;
+            object args = Activator.CreateInstance(FnsReflect.Avalonia("Avalonia.Interactivity.RoutedEventArgs"), click)!;
+            FnsReflect.Call(control, "RaiseEvent", args);
+            return;
+        }
+
+        throw new InvalidOperationException("no button " + label);
     }
 
     private static bool On(LightingScreens screens, string key) =>
