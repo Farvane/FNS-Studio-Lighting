@@ -11,7 +11,7 @@ project has no Mod Hub metadata, so pass these every time:
   badge "REQUIRES -LOADSCRIPTS";
   `thumbnail-recipe.json` re-renders it with `workshop_thumbnail`)
 - version: `1.1.0`; change note: "Leaving a world gives it its own lighting back. Adjust keeps your values when you close it, keeps the preset in use when you open it, and greys out controls that do nothing. Choose any two presets for A/B. The lighting windows sit beside the view and no longer darken it. Saving over or deleting a preset asks first. Set the hotkey by pressing it. An unreadable settings file is backed up instead of blocking saves."
-- v1.0.0 (2026-12-14): first release. v1.1.0 uploaded 2026-12-15 and withdrawn the same day: the item (Public) is back on v1.0.0 until v1.1.0 passes a vanilla test without Pulsar.
+- v1.0.0 (2026-12-14): first release. A first v1.1.0 build was uploaded and withdrawn 2026-12-15; the final v1.1.0, tested without Pulsar, was uploaded later that day (item is Public).
 
 State (2026-12-14): uploaded as Workshop item 3856152031, Private then, Public by 2026-12-15 (https://steamcommunity.com/sharedfiles/filedetails/?id=3856152031), with the function thumbnail.
 Later uploads update this item (workshop_publish reads FNSWorkshop.ledger.json) and keep the visibility set on Steam.
