@@ -182,6 +182,7 @@ public sealed class FnsLcdPicture : IDisposable
     private readonly object _art;
     private object? _batch;
     private Measurer? _measure;
+    private bool _disposed;
 
     /// <summary>
     /// A picture <paramref name="width"/> x <paramref name="height"/> units on the piece <paramref name="part"/> (default the stock
@@ -328,9 +329,16 @@ public sealed class FnsLcdPicture : IDisposable
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Frees the material and the picture. The model piece keeps pointing at that material: dispose only when the block's
+    /// model goes away with it (the block removed, the world left), never to blank a screen that stays (draw it black).
+    /// </summary>
     public void Dispose()
     {
+        if (_disposed)
+            return;
+
+        _disposed = true;
         _material.Dispose();
         (_target as IDisposable)?.Dispose();
     }

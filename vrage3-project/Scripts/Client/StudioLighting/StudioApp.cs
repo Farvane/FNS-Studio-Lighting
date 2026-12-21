@@ -1,7 +1,7 @@
 // FNS Studio Lighting (vanilla mod, needs -loadScripts): the kit app. Port of the plugin's ClientPlugin/Plugin.cs. One
 // hotkey (default Ctrl+Alt+F6, see FNS-Dev-MCP docs/UI_STANDARDS.md) opens the FNS radial: Studio on/off, Presets,
-// Adjust, Compare (A/B), World, Turntable, Hide HUD, Settings. Six of them are also toolbar buttons (G-screen: FNS Tools >
-// Studio Lighting); their ids are saved in players' worlds and never change. Client-only: render settings in memory, never sent or saved into the
+// Adjust, Compare (A/B), World, Turntable, Hide HUD, Settings. Six toolbar buttons (the menu, five of its actions; G-screen:
+// FNS Tools > Studio Lighting); their ids are saved in players' worlds and never change. Client-only: render settings in memory, never sent or saved into the
 // world. When the Studio Lighting Pulsar plugin is loaded the mod stands down (two owners would fight over the frame).
 #nullable enable
 using System;
@@ -478,7 +478,11 @@ public sealed class StudioApp : IFnsModUiApp
             case "Power":
                 return PowerItem(ui);
             case "Compare":
-                return CompareRing()[0];
+                FnsRadialItem toggle = CompareRing()[0];
+                return new FnsRadialItem(toggle.Label)
+                {
+                    Does = toggle.Does, Run = toggle.Run, Disabled = () => NotRunning() ?? toggle.Disabled?.Invoke(),
+                };
             case "Adjust":
                 return AdjustItem();
             case "Hud":

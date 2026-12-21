@@ -309,6 +309,7 @@ public sealed class FnsPaint
         int i = 0;
         char op = 'M';
         double px = 0, py = 0;                                              // the pen, in the path's own units
+        double sx = 0, sy = 0;                                              // where the subpath started (the pen after Z)
         var v = new double[7];
         while (i < path.Length)
         {
@@ -324,7 +325,10 @@ public sealed class FnsPaint
                 op = c;
                 i++;
                 if (op == 'Z')
+                {
                     to.Append('Z');
+                    (px, py) = (sx, sy);
+                }
 
                 continue;
             }
@@ -354,7 +358,10 @@ public sealed class FnsPaint
             }
 
             if (op == 'M')
+            {
+                (sx, sy) = (px, py);
                 op = 'L';
+            }
         }
     }
 
@@ -445,12 +452,13 @@ public static class FnsCircleF
         if (_tried)
             return _picture;
 
-        _tried = true;
         if (Asset == null)
         {
-            Fault = "no FnsCircleF.Asset";
+            Fault = "no FnsCircleF.Asset";                                  // not latched: the app may set it later
             return null;
         }
+
+        _tried = true;
 
         try
         {

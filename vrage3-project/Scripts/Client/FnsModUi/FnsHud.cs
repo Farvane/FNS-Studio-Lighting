@@ -33,7 +33,7 @@ public sealed class FnsHud
     /// <summary>How many screens are hidden now.</summary>
     public int Hidden => _was.Count;
 
-    /// <summary>Why it could not, or null. Once set, <see cref="Hide"/> does nothing (the HUD stays).</summary>
+    /// <summary>Why it could not, or null. Once set, <see cref="Hide"/> does nothing (the HUD stays) until <see cref="Show"/>.</summary>
     public string? Fault { get; private set; }
 
     /// <summary>Call every frame while the HUD should be hidden; looks for newly made screens five times a second.</summary>
@@ -57,8 +57,10 @@ public sealed class FnsHud
 
             foreach (object content in contents)
             {
+                // Already clear means another FnsHud (another mod) hides it: give back full opacity, never "clear", so the
+                // HUD cannot stay invisible whichever of the two lets go last.
                 if (!_was.ContainsKey(content))
-                    _was[content] = FnsReflect.TryGet(content, "Opacity") is double opacity ? opacity : 1.0;
+                    _was[content] = FnsReflect.TryGet(content, "Opacity") is double opacity && opacity > 0.01 ? opacity : 1.0;
 
                 FnsReflect.Set(content, "Opacity", 0.0);
             }
@@ -87,5 +89,6 @@ public sealed class FnsHud
 
         _was.Clear();
         _next = default;
+        Fault = null;                                                      // try again the next time
     }
 }

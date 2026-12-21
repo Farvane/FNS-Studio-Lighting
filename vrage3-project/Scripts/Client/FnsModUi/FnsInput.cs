@@ -20,7 +20,8 @@ public static class FnsInput
     private static Delegate? _handler;
 
     /// <summary>
-    /// Runs <paramref name="action"/> before every input frame from now on. Returns false when the input manager cannot be
+    /// Runs <paramref name="action"/> before every input frame from now on, also in the main menu and in later worlds
+    /// (until <see cref="Remove"/> or the mod's scripts are released): an action must check its own state is still valid. Returns false when the input manager cannot be
     /// reached. An action that throws is logged once and stays registered; it can never break the game's input.
     /// </summary>
     public static bool BeforeInput(Action action)
@@ -52,6 +53,7 @@ public static class FnsInput
             _manager = instance;
             _event = input;
             _handler = handler;
+            FnsReload.Released -= Unhook;
             FnsReload.Released += Unhook;      // the next copy of these scripts hooks itself
             return true;
         }

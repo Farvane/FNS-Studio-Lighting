@@ -167,7 +167,11 @@ public sealed class FnsScreen : IFnsClosable
         FnsReflect.Set(stack, "MinWidth", 440.0);
         FnsReflect.Set(stack, "Margin", FnsAvalonia.Thickness(FnsTokens.Padding, FrameBar + 22, FrameLogo - 14, FrameFoot + 18));
 
+        // No size of its own: a canvas without Width and Height measures as nothing, so the frame never holds the panel at an
+        // old, larger size; what it draws shows beyond its bounds.
         var frame = new FnsPaint(1, 1);
+        FnsReflect.Set(frame.Canvas, "Width", double.NaN);
+        FnsReflect.Set(frame.Canvas, "Height", double.NaN);
         FnsAvalonia.Align(frame.Canvas, "Left", "Top");
         object panel = FnsAvalonia.Control("Controls.Grid");
         FnsAvalonia.Align(panel, "Center", "Center");
@@ -183,8 +187,6 @@ public sealed class FnsScreen : IFnsClosable
 
             drawnW = w;
             drawnH = h;
-            FnsReflect.Set(frame.Canvas, "Width", w);
-            FnsReflect.Set(frame.Canvas, "Height", h);
             frame.Clear();
             frame.Frame(0, 0, w, h, title.ToUpperInvariant(), bar: FrameBar);
         });

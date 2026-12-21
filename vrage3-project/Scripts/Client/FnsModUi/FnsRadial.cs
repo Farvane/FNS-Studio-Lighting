@@ -23,7 +23,7 @@ public sealed class FnsRadialItem
     /// <summary>One word on the top ring, a short phrase on sub-rings.</summary>
     public string Label { get; }
 
-    /// <summary>Stroked SVG path on a 24 x 24 grid, or null (label only).</summary>
+    /// <summary>Stroked SVG path on a 24 x 24 grid with absolute commands only (M L H V Q C A Z), or null (label only).</summary>
     public string? Icon { get; init; }
 
     /// <summary>What it does, one or two sentences for the card beside the ring.</summary>
@@ -294,7 +294,7 @@ public sealed class FnsRadial : IFnsClosable
         p.Label(why == null ? "NOW" : "NOT NOW", CardX + 24, next + 16, 382, 19, why == null ? FnsPaint.Orange : FnsPaint.Yellow);
         if (why != null)
         {
-            p.Wrap(char.ToUpperInvariant(why[0]) + why.Substring(1) + ".", CardX + 24, next + 46, 22, 382, FnsPaint.Yellow, 3);
+            p.Wrap(why.Length == 0 ? "Not now." : char.ToUpperInvariant(why[0]) + why.Substring(1) + (why.EndsWith(".", StringComparison.Ordinal) ? string.Empty : "."), CardX + 24, next + 46, 22, 382, FnsPaint.Yellow, 3);
         }
         else
         {

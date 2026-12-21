@@ -26,7 +26,7 @@ public sealed class FnsUi
     public static readonly FnsUi Session = new FnsUi();
 
     /// <summary>Kit version; mod_ui_kit records it in the mod's copy.</summary>
-    public const string KitVersion = "0.5.0";
+    public const string KitVersion = "0.5.1";
 
     private const int MaxOnceKeys = 256;
 
@@ -44,7 +44,8 @@ public sealed class FnsUi
     {
     }
 
-    /// <summary>The client session (null before the first frame or after unload).</summary>
+    /// <summary>The client session of the last frame (null before the first). It keeps the old session after a world is left
+    /// (no frames run in the main menu); a new world replaces it and raises <see cref="SessionChanged"/>.</summary>
     public Session? GameSession { get; private set; }
 
     /// <summary>The keyboard device, or null when VRage.Input cannot be reached.</summary>
@@ -208,6 +209,8 @@ public sealed class FnsUi
                 _inGameUi = null;
                 _open.Clear();
                 DropLingering();
+                if (_started)
+                    RaiseSessionChanged();
             }
 
             FnsReload.Install(this);
@@ -249,6 +252,22 @@ public sealed class FnsUi
             _open[_open.Count - 1].Close();
 
         _escapeWasDown = down;
+    }
+
+    /// <summary>Raised on the first frame of each new world after the first (the app's Start covers the first): reset
+    /// anything held from the last world, e.g. <see cref="FnsToolbar.Forget"/>.</summary>
+    public event Action? SessionChanged;
+
+    private void RaiseSessionChanged()
+    {
+        try
+        {
+            SessionChanged?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            LogOnce("session-changed:" + ex.GetType().Name, "session change fault " + ex.GetType().Name + ": " + ex.Message);
+        }
     }
 
     private void Linger()

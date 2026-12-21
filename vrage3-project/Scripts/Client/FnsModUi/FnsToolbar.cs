@@ -99,7 +99,8 @@ public sealed class FnsToolbar
     /// <summary>AssetID of the overlay a button wears while its item is on (PiP: a green bar along the top), or null.</summary>
     public string? OnOverlay { get; init; }
 
-    /// <summary>Why the buttons do not work, or null. Once set, <see cref="Step"/> does nothing.</summary>
+    /// <summary>Why the buttons do not work (the game lacks something they need), or null. Until <see cref="Forget"/>
+    /// (a new world), <see cref="Step"/> then does nothing. An app callback that throws does not set it: that is logged.</summary>
     public string? Fault { get; private set; }
 
     /// <summary>The id of the last button pressed (for tests).</summary>
@@ -117,6 +118,15 @@ public sealed class FnsToolbar
         try
         {
             Listen(ui.Character());
+        }
+        catch (Exception error) when (!(error is MissingMemberException || error is TypeLoadException))
+        {
+            Deaf();                                                        // a removed character: try again next frame
+            ui.LogOnce("toolbar-listen:" + error.GetType().Name, "toolbar: character not read: " + error.Message);
+        }
+
+        try
+        {
             DateTime now = DateTime.UtcNow;
             if (now < _next)
                 return;
@@ -138,8 +148,16 @@ public sealed class FnsToolbar
         }
         catch (Exception error)
         {
-            Fault = (error.InnerException ?? error).Message;
-            ui.Log("toolbar buttons off: " + Fault);
+            Exception inner = error.InnerException ?? error;
+            if (inner is MissingMemberException || inner is TypeLoadException || inner is MissingMethodException)
+            {
+                Fault = inner.Message;
+                ui.Log("toolbar buttons off until the next world: " + Fault);
+            }
+            else
+            {
+                ui.LogOnce("toolbar-step:" + inner.GetType().Name, "toolbar fault " + inner.GetType().Name + ": " + inner.Message);
+            }
         }
     }
 
@@ -150,6 +168,7 @@ public sealed class FnsToolbar
         _page = null;
         _category = null;
         _nextMenu = default;
+        Fault = null;
     }
 
     /// <summary>A new tile for this button (what dragging it out of the G-screen puts on the toolbar).</summary>
@@ -262,13 +281,29 @@ public sealed class FnsToolbar
 
         foreach ((object view, FnsToolbarButton button) in mine)
         {
-            FnsRadialItem? item = _item(button);
-            string? why = item == null ? "not now" : item.Disabled?.Invoke();
+            FnsRadialItem? item;
+            string? why;
+            bool on;
+            try
+            {
+                item = _item(button);
+                why = item == null ? "not now" : item.Disabled?.Invoke();
+                on = item?.IsOn?.Invoke() == true;
+            }
+            catch (Exception error)
+            {
+                // The app's state is not readable right now (a removed entity, a world going away): show it as not usable.
+                FnsUi.Session.LogOnce("toolbar-item:" + button.Id + error.GetType().Name, "toolbar: " + button.Id + " state fault " + error.GetType().Name + ": " + error.Message);
+                item = null;
+                why = "not now";
+                on = false;
+            }
+
             string name = Prefix + ": " + (item?.Label ?? button.Title);
             Put(view, "Enabled", why == null);
             Put(view, "Name", name);
             Put(view, "ToolTip", name + (why == null ? string.Empty : " (" + why + ")"));
-            object icon = Picture(button.Icon), over = item?.IsOn?.Invoke() == true && Lit() is { } lit ? lit : Unlit(view);
+            object icon = Picture(button.Icon), over = on && Lit() is { } lit ? lit : Unlit(view);
             if (!Equals(FnsReflect.TryGet(view, "Icon"), icon) || !Equals(FnsReflect.TryGet(view, "Overlays"), over))
             {
                 FnsReflect.SetAny(view, "Icon", icon);
