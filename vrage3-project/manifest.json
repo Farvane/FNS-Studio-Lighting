@@ -264,7 +264,7 @@
     },
     "Scripts/Client/StudioLighting/StudioApp.cs": {
       "bytes": 25956,
-      "sha256": "eded4552f714e197d2defffdd21d2020085d7fbfb3994604c7cde2c7acc6e96c",
+      "sha256": "dbda7f1a640982147d35ef0cf479896215689c33cab8a086a1c4d2793570e413",
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/StudioLightingBridge.cs": {

@@ -2,7 +2,8 @@ Neutral studio lighting for screenshots and look-dev, in any world: a soft key l
 
 Script-only mod: it needs the -loadScripts launch option (Steam > Space Engineers 2 > Properties > Launch options). Without it the mod does nothing.
 
-- Ctrl+Alt+F6 opens the FNS menu: Studio (on/off), Presets, Adjust, Compare, World, Turntable and Settings. The hotkey can be changed or turned off in Settings.
+- Ctrl+Alt+F6 opens the FNS menu: Studio (on/off), Presets, Adjust, Compare, World, Turntable, Hide HUD and Settings. A card beside it says what each item does. The hotkey can be changed or turned off in Settings.
+- Toolbar buttons for the menu, Studio on/off, A/B, Adjust, Hide HUD and Turntable: G-screen > FNS Tools > Studio Lighting.
 - Adjust: key light, ambient and indirect fill, skybox brightness, exposure, a fixed key direction, sun disc, flares, shadows, bloom, eye adaptation, a black backdrop, and a fill light at the camera and a rim light behind the grid you look at.
 - Built-in presets FNS Studio, Shadow check and Catalogue; save your own and switch them from the menu.
 - Compare flips between any two presets you choose (A/B). World remembers a preset for a saved world and loads it with that world.

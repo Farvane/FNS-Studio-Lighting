@@ -68,6 +68,12 @@ Disabled sliders fade (the game's theme makes them brighter). Presets follows Lo
 replacing or deleting, and needs a name before Save or Rename. Compare saves the pair as it is chosen and has Show A and
 Show B. The hotkey is set by pressing it. World and Turntable entries say why they cannot be used.
 
+**v1.2.0, FNS screen look and toolbar buttons, kit 0.5.1 (2026-12-20):** the radial and the windows wear the FNS
+screen look (cut plates, a card that says what each item does, framed windows with the Circle F). Hide HUD, for clean
+screenshots, on the radial and the toolbar. Six toolbar buttons (G-screen: FNS Tools > Studio Lighting): the menu,
+Studio on/off, Toggle A/B, Adjust, Hide HUD and the Turntable ring; their ids are saved in worlds, never rename them.
+Owner playtest passed 2026-12-20 in vanilla SE2 4.1.1.97 with `-loadScripts`, all three FNS scripted mods together; checked by script before and after a code review (kit 0.5.1).
+
 **v1.1.1, kit 0.4.0 (2026-12-17): SE2 4.1.1.97 never clears compiled mod scripts, so on kit 0.3.0 a second world with a different mod list in the same game session failed ("World could not be loaded"; log "same key ... Key: Client"). The kit now releases the mod's scripts when the game unloads it. Tested in vanilla SE2 4.1.1.97 with `-loadScripts`, four worlds in one session from world mod lists (Studio Lighting, Studio Lighting + another FNS mod, none, Studio Lighting): "scripts released for reloading" at each change, the kit started again on each load, the hotkey opened the radial from the new copy only, nothing answered in the world without the mod, no load errors. A launch without the live test tool reached the main menu with the mod mounted and logged only the usual mount warning (contentcache.vrb not in the project root); no world was loaded there, so the scripts were not run without the live tool. Version check (2026-12-17): the v1.1.1 build logs "mod v1.1.1 loaded" in a world with all three FNS scripted mods, its hotkey opens the menu, and the scripts are released and loaded again after a world without mods.**
 
 ## Not tested
