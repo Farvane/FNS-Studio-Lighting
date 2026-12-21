@@ -83,6 +83,7 @@ public sealed class FnsPaint
     /// <summary>One line of text. <paramref name="side"/>: -1 starts at x, 0 is centred on it, 1 ends there; it shrinks to fit <paramref name="room"/>.</summary>
     public object Text(string text, double x, double y, double size, string colour, int side = -1, double room = 0)
     {
+        text = Plain(text);
         double wide = Width(text, size);
         if (room > 0 && wide > room)
         {
@@ -107,7 +108,7 @@ public sealed class FnsPaint
     public static double Width(string text, double size)
     {
         double sum = 0;
-        foreach (char c in text)
+        foreach (char c in Plain(text))
             sum += Letter(c).Step;
 
         return sum * size * 1.18 / FnsLetters.Em;
@@ -264,6 +265,15 @@ public sealed class FnsPaint
         Put(data, 'L', x - w, y - h + r);
         Bend(data, x - w, y - h + r, r, false, true, x - w + r, y - h);
         return data.Append('Z').ToString();
+    }
+
+    /// <summary>The text with signs the letters lack spelled out: "→" as "->", "½" as "1/2", "…" as "...".</summary>
+    public static string Plain(string text)
+    {
+        if (text.IndexOf('\u2192') < 0 && text.IndexOf('\u00BD') < 0 && text.IndexOf('\u2026') < 0 && text.IndexOf('\u00BC') < 0)
+            return text;
+
+        return text.Replace("\u2192", "->").Replace("\u00BD", "1/2").Replace("\u00BC", "1/4").Replace("\u2026", "...");
     }
 
     // A character the font lacks: a space for any space (block names use a thin one before "m"), a near one for a few, else "?".

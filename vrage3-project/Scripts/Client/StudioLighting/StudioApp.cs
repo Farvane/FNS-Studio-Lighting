@@ -506,12 +506,13 @@ public sealed class StudioApp : IFnsModUiApp
             string name = names[i];
             items.Add(new FnsRadialItem(name)
             {
+                Does = "Load the lighting preset " + name + ".",
                 IsOn = () => string.Equals(_settings.ActivePreset, name, StringComparison.OrdinalIgnoreCase) && Enabled,
                 Run = () => ToastResult(FnsUi.Session, () => LoadMessage(name)),
             });
         }
 
-        items.Add(new FnsRadialItem(names.Count > 7 ? "More presets…" : "Save and edit…") { Run = () => _screens!.OpenPresets() });
+        items.Add(new FnsRadialItem(names.Count > 7 ? "More presets…" : "Save and edit…") { Run = () => _screens!.OpenPresets(), Does = "Open the Presets window: save, load, rename and delete lighting presets." });
         return items;
     }
 
@@ -520,6 +521,7 @@ public sealed class StudioApp : IFnsModUiApp
         string? noPair = _settings.CompareReady() ? null : "Choose A and B first";
         FnsRadialItem Side(string letter, string? preset, bool first) => new FnsRadialItem(letter + (noPair != null ? string.Empty : ": " + preset))
         {
+            Does = "Show your " + letter + " preset.",
             IsOn = () => noPair == null && Enabled && string.Equals(_settings.ActivePreset, preset, StringComparison.OrdinalIgnoreCase),
             Disabled = () => noPair,
             Run = () => ToastResult(FnsUi.Session, () =>
@@ -538,7 +540,7 @@ public sealed class StudioApp : IFnsModUiApp
             },
             Side("A", _settings.CompareA, true),
             Side("B", _settings.CompareB, false),
-            new FnsRadialItem("Choose A and B…") { Run = () => _screens!.OpenCompare() },
+            new FnsRadialItem("Choose A and B…") { Run = () => _screens!.OpenCompare(), Does = "Choose the two presets to compare." },
         };
     }
 
@@ -551,16 +553,19 @@ public sealed class StudioApp : IFnsModUiApp
         {
             new FnsRadialItem("Always use " + (active ?? "a preset") + " here")
             {
+                Does = "Load the preset you use now every time this world loads.",
                 Disabled = () => noWorld ?? (active == null ? "Load or save a preset first" : null),
                 Run = () => ToastResult(FnsUi.Session, () => SetWorldPreset(active)),
             },
             new FnsRadialItem("Stop using a preset here")
             {
+                Does = "This world stops loading a preset of its own.",
                 Disabled = () => noWorld ?? (world?.Preset == null ? "This world has no preset of its own" : null),
                 Run = () => ToastResult(FnsUi.Session, () => SetWorldPreset(null)),
             },
             new FnsRadialItem("What does this world use?")
             {
+                Does = "Say which preset this world loads, if any.",
                 Disabled = () => noWorld,
                 Run = () => ToastResult(FnsUi.Session, () => World() is { } w
                     ? "\"" + w.Name + "\" " + (w.Preset == null ? "has no preset of its own." : "loads " + w.Preset + " each time.")
@@ -578,6 +583,7 @@ public sealed class StudioApp : IFnsModUiApp
             int n = frames;
             items.Add(new FnsRadialItem(n + " frames")
             {
+                Does = "Circle the grid you look at in " + n + " steps and save a screenshot at each, without the HUD.",
                 Disabled = () => _turntable!.Running ? "A capture is running" : noGrid,
                 Run = () => ToastResult(FnsUi.Session, () => StartTurntable(n)),
             });

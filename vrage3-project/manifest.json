@@ -157,6 +157,11 @@
       "sha256": "43c3a69d57006635fa675ac8b15b3020d98356293e780ad88320471996e2f3d5",
       "location": "snapshot"
     },
+    "Scripts/Client/FnsModUi/FnsLcd.cs": {
+      "bytes": 19632,
+      "sha256": "93a6f7d61b8eb062c569251057e1fe097d0ad9f13b600027cce6e0ef7ab7febc",
+      "location": "snapshot"
+    },
     "Scripts/Client/FnsModUi/FnsLetters.cs": {
       "bytes": 22548,
       "sha256": "495e220d8b793525d208dc42a81cefa0577c0a95522e8c6eabefe91fd9a19699",
@@ -173,13 +178,13 @@
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsPaint.cs": {
-      "bytes": 19898,
-      "sha256": "578907ddfc596eb0572c451cf2e7961cff0d7b11c35e3978c3921ca3394cf75a",
+      "bytes": 20389,
+      "sha256": "030e28d1e6e06fddf9dceff7c1f36b55a9049f5d5071f2eaf5f07c8a746a30d9",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsRadial.cs": {
-      "bytes": 18120,
-      "sha256": "106988dd301e91c5eadd1b74c51af3abc34bfe0844227d2f09a4b402eed253ee",
+      "bytes": 18901,
+      "sha256": "1868f01e71cbaecba1ede1e1668ba3be74695a3eee3ec3a810853d2045badb4a",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsReflect.cs": {
@@ -195,6 +200,11 @@
     "Scripts/Client/FnsModUi/FnsScreen.cs": {
       "bytes": 9296,
       "sha256": "27ba5ae5615b7eab1617e0c05a6ae692f10a25554759995bf64ae854d819ff3a",
+      "location": "snapshot"
+    },
+    "Scripts/Client/FnsModUi/FnsScreenArt.cs": {
+      "bytes": 16480,
+      "sha256": "f360d4211e603db0b3e10b4484a70748bb274aa93ba3e7d70717097edf36d498",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsToolbar.cs": {
@@ -253,8 +263,8 @@
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/StudioApp.cs": {
-      "bytes": 25123,
-      "sha256": "5c907ef4160cf65ccc419a81cb85d337911fecd15bbf727becf7279a2c030786",
+      "bytes": 25716,
+      "sha256": "e0fa7f762cc5029cbe176a91be0e29ef64ff08dfcb3b8cc8d1969334fae877ce",
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/StudioLightingBridge.cs": {

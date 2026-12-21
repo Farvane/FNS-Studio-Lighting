@@ -43,6 +43,22 @@ public sealed class FnsRadialItem
 
     /// <summary>True when it is disabled because it is not unlocked yet (an upgrade): the wedge says LOCKED.</summary>
     public Func<bool>? Locked { get; init; }
+
+    /// <summary>This item with <paramref name="does"/> as what it does.</summary>
+    public FnsRadialItem Describe(string does) => new FnsRadialItem(Label)
+    {
+        Icon = Icon, Does = does, Run = Run, Children = Children, IsOn = IsOn, Disabled = Disabled, Locked = Locked,
+    };
+
+    /// <summary>The items, each that has none given what it does from <paramref name="texts"/> (by label).</summary>
+    public static List<FnsRadialItem> Describe(IReadOnlyList<FnsRadialItem> items, IDictionary<string, string> texts)
+    {
+        var all = new List<FnsRadialItem>(items.Count);
+        foreach (FnsRadialItem item in items)
+            all.Add(item.Does == null && texts.TryGetValue(item.Label, out string? does) ? item.Describe(does) : item);
+
+        return all;
+    }
 }
 
 /// <summary>What an app adds to its radial: a title, its own hub drawing and readouts for the card.</summary>
