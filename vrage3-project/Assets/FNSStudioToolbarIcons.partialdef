@@ -1,0 +1,78 @@
+{
+  "$Bundles": {
+    "FNS Studio Lighting": "0.0.0.0",
+    "Game2": "4.1.1.97",
+    "System.Runtime": "1.0.0.0",
+    "VRage": "4.1.1.97"
+  },
+  "$Type": "VRage:Keen.VRage.ContentPipeline.Definitions.PartialDefinitionDiff",
+  "$Value": {
+    "BaseDefinition": "e8d99ac4-9d4d-48b3-88df-1548cbc04c28",
+    "PartialDefinitionKind": "Copy",
+    "Manipulator": {
+      "Guid": "8135b2fb-4aee-4d91-9434-9a99c8e68f50",
+      "Tiles": {
+        "$DeltaEncoded": true,
+        "Keys": [
+          "efa651e3-f4a7-4272-a20a-c9cfeb95b637",
+          "03366ae1-23b2-4554-a5b2-82e9b912cc17",
+          "64c6ef79-b5ba-4447-bdba-7876f555ba10",
+          "f77861f2-5678-4017-91f4-5ecf6453d436",
+          "6f8311df-bf4b-4efd-a8cd-508799b1b301",
+          "5f75f705-9460-43a0-b290-b137e384abed",
+          "53656cd8-8343-447e-89c7-eb571c2cb5fc",
+          "eeb0443a-1494-412d-8bd0-93656affe788",
+          "f1c18b78-1a5e-47a8-8053-3d9fb6014c2e",
+          "4ea552de-8d98-4a5c-a158-8ee6ed9289b6"
+        ],
+        "Changed": [
+          {
+            "Kind": "Update",
+            "Index": 0,
+            "Value": {
+              "$DeltaEncoded": true,
+              "Keys": [
+                "dbf88853-8ea2-4c23-9022-2c54cb1e3a24",
+                "dd7f0c6b-7fab-4028-bd53-70a1e65bbd3b",
+                "bbab0871-0706-4972-8602-01f8333ab23a",
+                "34f82555-fe49-4099-8840-2a4a0a5b7a48",
+                "ab8ff42e-8deb-45d2-94b0-037f3c9f60d1",
+                "2dff5485-174f-4b72-a0f5-7ca7dc0ea32f",
+                "ec236b83-bd9d-4f1f-8a46-6081d9fea753",
+                "104e45e2-ad90-4427-a46a-e3e825281773",
+                "a30a38cb-99d7-490a-8b77-acd53a987655",
+                "4faa8bf7-6b87-4bcc-96fc-343d6db5dd87"
+              ],
+              "Changed": [
+                {
+                  "Kind": "Update",
+                  "Index": 9,
+                  "Value": {
+                    "$Type": "Game2:Keen.Game2.Simulation.GameSystems.Toolbars.DeselectTile",
+                    "Overlays": {
+                      "$DeltaEncoded": true,
+                      "Added": [
+                        "{G}0af122f8-27e3-4710-9fd8-fc9410ba76c9",
+                        "{G}badc75fc-df77-4e9a-9481-05c017fdf6ad",
+                        "{G}4c58f598-d10d-4f87-a013-e3e8a04fcd73",
+                        "{G}afea38f0-3cf9-442e-8425-970f731946c8",
+                        "{G}12d8e77a-836b-41db-8253-b0b1a3e9f42b",
+                        "{G}f18445a4-9a57-4c59-a29a-2b6642bbfff0",
+                        "{G}cf2ea531-1175-48ce-a451-cb40a204c8ea",
+                        "{G}32e1b6e0-a3b9-4b94-91e9-5358152df01f"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "Removed": []
+            }
+          }
+        ],
+        "Removed": []
+      }
+    },
+    "DefinitionType": "Game2:Keen.Game2.Simulation.GameSystems.Toolbars.DefaultToolbarDefinition",
+    "PriorityOverride": false
+  }
+}

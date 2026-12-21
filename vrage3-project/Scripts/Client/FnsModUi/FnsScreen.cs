@@ -1,7 +1,8 @@
 // FNS mod UI kit: screens. The game's ScreenView and InputExclusiveScreenViewModel (VRage.UI) are abstract with no
 // abstract members; empty subclasses are emitted at run time (once per mod) and opened with
-// SharedUIComponent.CreateScreen<T>(viewModel, showCursor: true, layer). FnsScreen fills the view with the standard FNS
-// layout (docs/UI_STANDARDS.md section 3): backdrop, panel, title with the accent rule, body, feedback line, Close.
+// SharedUIComponent.CreateScreen<T>(viewModel, showCursor, layer). FnsScreen fills the view with the standard FNS layout
+// (docs/UI_STANDARDS.md section 3) in the FNS screen look (FnsPaint.Frame): backdrop, frame with the title in its tab, body,
+// feedback line, Close.
 #nullable enable
 using System;
 using System.Reflection;
@@ -23,10 +24,11 @@ public sealed class FnsScreenHost
     }
 
     /// <summary>
-    /// Opens an empty game screen (input exclusive, cursor on) and returns its view and handle. <paramref name="top"/>
-    /// opens it on the game's Top layer, above the stock quick menus (they open there too); default Normal.
+    /// Opens an empty game screen (input exclusive) and returns its view and handle. <paramref name="top"/> opens it on
+    /// the game's Top layer, above the stock quick menus (they open there too); default Normal. <paramref name="cursor"/>
+    /// false shows no mouse cursor: a view the mouse steers (a camera), which still holds the keyboard and mouse.
     /// </summary>
-    public (object View, IDisposable Handle)? Open(FnsUi ui, bool top = false)
+    public (object View, IDisposable Handle)? Open(FnsUi ui, bool top = false, bool cursor = true)
     {
         object? shared = ui.SharedUi();
         if (shared == null)
@@ -47,8 +49,8 @@ public sealed class FnsScreenHost
 
         MethodInfo create = generic.MakeGenericMethod(_viewType!);
         object? handle = top
-            ? FnsReflect.Invoke(create, shared, model, true, Layer("Top"))
-            : FnsReflect.Invoke(create, shared, model, true);
+            ? FnsReflect.Invoke(create, shared, model, cursor, Layer("Top"))
+            : FnsReflect.Invoke(create, shared, model, cursor);
         object? view = FindView(handle) ?? FnsReflect.Call(shared, "TryGetTopScreen");
         if (handle is not IDisposable disposable || view == null || view.GetType() != _viewType)
         {
@@ -115,17 +117,21 @@ public sealed class FnsScreenHost
     }
 }
 
-/// <summary>A standard FNS screen: title, accent rule, body, feedback line and Close; Esc closes it.</summary>
+/// <summary>A standard FNS screen: the frame with its title, body, feedback line and Close; Esc closes it.</summary>
 public sealed class FnsScreen : IFnsClosable
 {
+    private const double FrameBar = 44, FrameLogo = FrameBar * 2.15, FrameFoot = 18;
+
     private readonly FnsUi _ui;
     private readonly object _body;
     private readonly object _feedback;
+    private readonly object _view;
     private IDisposable? _handle;
 
-    private FnsScreen(FnsUi ui, object body, object feedback)
+    private FnsScreen(FnsUi ui, object view, object body, object feedback)
     {
         _ui = ui;
+        _view = view;
         _body = body;
         _feedback = feedback;
     }
@@ -149,28 +155,39 @@ public sealed class FnsScreen : IFnsClosable
         string title = (ui.App?.Name ?? "FNS") + (string.IsNullOrEmpty(screen) ? string.Empty : " - " + screen);
         object body = FnsAvalonia.Stack();
         object feedback = FnsAvalonia.Hint(string.Empty);
-        var result = new FnsScreen(ui, body, feedback) { _handle = opened.Value.Handle };
+        var result = new FnsScreen(ui, opened.Value.View, body, feedback) { _handle = opened.Value.Handle };
 
         object close = FnsAvalonia.Button("Close", result.Close, 120);
         object buttons = FnsAvalonia.Row(close);
         FnsAvalonia.Align(buttons, "Right");
 
-        object rule = FnsAvalonia.Control("Controls.Border");
-        FnsReflect.Set(rule, "Height", 2.0);
-        FnsReflect.Set(rule, "Background", FnsAvalonia.Brush(FnsTokens.Accent));
-        FnsReflect.Set(rule, "Margin", FnsAvalonia.Thickness(0, 0, 0, FnsTokens.Spacing));
+        // The FNS screen look (kit 0.5.0): the frame (title tab, orange rule, Circle F, grid, footer) is drawn behind the
+        // controls at the panel's size, again whenever that changes; the controls sit inside it.
+        object stack = FnsAvalonia.Stack(body, feedback, buttons);
+        FnsReflect.Set(stack, "MinWidth", 440.0);
+        FnsReflect.Set(stack, "Margin", FnsAvalonia.Thickness(FnsTokens.Padding, FrameBar + 22, FrameLogo - 14, FrameFoot + 18));
 
-        object stack = FnsAvalonia.Stack(FnsAvalonia.Text(title, FnsTokens.TitleSize), rule, body, feedback, buttons);
-        FnsReflect.Set(stack, "MinWidth", 420.0);
-
-        object panel = FnsAvalonia.Control("Controls.Border");
-        FnsReflect.Set(panel, "Background", FnsAvalonia.Brush(FnsTokens.Panel));
-        FnsReflect.Set(panel, "BorderBrush", FnsAvalonia.Brush(FnsTokens.PanelBorder));
-        FnsReflect.Set(panel, "BorderThickness", FnsAvalonia.Thickness(1));
-        FnsReflect.Set(panel, "CornerRadius", FnsReflect.New(FnsReflect.Avalonia("Avalonia.CornerRadius"), FnsTokens.CornerRadius));
-        FnsReflect.Set(panel, "Padding", FnsAvalonia.Thickness(FnsTokens.Padding));
+        var frame = new FnsPaint(1, 1);
+        FnsAvalonia.Align(frame.Canvas, "Left", "Top");
+        object panel = FnsAvalonia.Control("Controls.Grid");
         FnsAvalonia.Align(panel, "Center", "Center");
-        FnsReflect.Set(panel, "Child", stack);
+        FnsAvalonia.Add(panel, frame.Canvas);
+        FnsAvalonia.Add(panel, stack);
+        double drawnW = 0, drawnH = 0;
+        FnsReflect.On(panel, "SizeChanged", (_, _) =>
+        {
+            object? bounds = FnsReflect.TryGet(panel, "Bounds");
+            double w = bounds == null ? 0 : (double)FnsReflect.Get(bounds, "Width")!, h = bounds == null ? 0 : (double)FnsReflect.Get(bounds, "Height")!;
+            if (w < 2 || h < 2 || (Math.Abs(w - drawnW) < 0.5 && Math.Abs(h - drawnH) < 0.5))
+                return;
+
+            drawnW = w;
+            drawnH = h;
+            FnsReflect.Set(frame.Canvas, "Width", w);
+            FnsReflect.Set(frame.Canvas, "Height", h);
+            frame.Clear();
+            frame.Frame(0, 0, w, h, title.ToUpperInvariant(), bar: FrameBar);
+        });
 
         object backdrop = FnsAvalonia.Control("Controls.Grid");
         FnsReflect.Set(backdrop, "Background", FnsAvalonia.Brush(FnsTokens.Backdrop));
@@ -195,6 +212,7 @@ public sealed class FnsScreen : IFnsClosable
         IDisposable? handle = _handle;
         _handle = null;
         _ui.Closed(this);
-        handle?.Dispose();
+        if (handle != null)
+            _ui.Release(handle, _view);
     }
 }

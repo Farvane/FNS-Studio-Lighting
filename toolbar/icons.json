@@ -1,0 +1,13 @@
+{
+  "about": "Toolbar button icons (owner-approved set, 2026-12-20). Draw with FNS-Dev-MCP kits/mod-ui/tools/icons.py toolbar/icons.json",
+  "prefix": "FNSStudioTool_",
+  "out": "build",
+  "icons": [
+    {"id": "Menu", "word": "STUDIO", "ring": true, "path": "M12 3 A9 9 0 1 0 12.01 3 M12 9 A3 3 0 1 0 12.01 9 M12 3 V9 M12 15 V21 M3 12 H9 M15 12 H21"},
+    {"id": "Power", "word": "ON / OFF", "path": "M12 3 V12 M6.3 6.3 A8 8 0 1 0 17.7 6.3"},
+    {"id": "Compare", "word": "A / B", "path": "M4 5 H11 V19 H4 Z M13 5 H20 V19 H13 Z"},
+    {"id": "Adjust", "word": "ADJUST", "path": "M4 6 H20 M4 12 H20 M4 18 H20 M9 4 V8 M15 10 V14 M7 16 V20"},
+    {"id": "Hud", "word": "HIDE HUD", "path": "M2 12 C6 6 18 6 22 12 C18 18 6 18 2 12 M12 9 A3 3 0 1 0 12.01 9 M4 20 L20 4"},
+    {"id": "Turntable", "word": "TURNTABLE", "ring": true, "path": "M4 12 A8 4 0 1 0 20 12 A8 4 0 1 0 4 12 M12 4 V12 M17 15 L20 12 L21 16"}
+  ]
+}

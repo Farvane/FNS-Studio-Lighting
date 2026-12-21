@@ -46,12 +46,52 @@ public static class FnsReflect
         throw new MissingMemberException(target.GetType().Name, name);
     }
 
+    /// <summary>Like <see cref="Get"/>, but null when the target is null or has no such member.</summary>
+    public static object? TryGet(object? target, string name)
+    {
+        for (Type? t = target?.GetType(); t != null; t = t.BaseType)
+        {
+            PropertyInfo? p = t.GetProperty(name, Any | BindingFlags.DeclaredOnly);
+            if (p != null && p.GetIndexParameters().Length == 0)
+                return p.GetValue(target);
+
+            FieldInfo? f = t.GetField(name, Any | BindingFlags.DeclaredOnly);
+            if (f != null)
+                return f.GetValue(target);
+        }
+
+        return null;
+    }
+
     /// <summary>Sets public property <paramref name="name"/> of <paramref name="target"/>.</summary>
     public static void Set(object target, string name, object? value)
     {
         PropertyInfo p = target.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public)
             ?? throw new MissingMemberException(target.GetType().Name, name);
         p.SetValue(target, value);
+    }
+
+    /// <summary>Sets a writable property or field <paramref name="name"/> of any visibility (base types too).</summary>
+    public static void SetAny(object target, string name, object? value)
+    {
+        for (Type? t = target.GetType(); t != null; t = t.BaseType)
+        {
+            PropertyInfo? p = t.GetProperty(name, Any | BindingFlags.DeclaredOnly);
+            if (p != null && p.CanWrite)
+            {
+                p.SetValue(target, value);
+                return;
+            }
+
+            FieldInfo? f = t.GetField(name, Any | BindingFlags.DeclaredOnly);
+            if (f != null && !f.IsInitOnly)
+            {
+                f.SetValue(target, value);
+                return;
+            }
+        }
+
+        throw new MissingMemberException(target.GetType().Name, name + " (writable)");
     }
 
     /// <summary>Calls instance method <paramref name="name"/> with <paramref name="args"/> (rest at defaults).</summary>

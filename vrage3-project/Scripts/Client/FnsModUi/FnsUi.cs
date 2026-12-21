@@ -26,12 +26,14 @@ public sealed class FnsUi
     public static readonly FnsUi Session = new FnsUi();
 
     /// <summary>Kit version; mod_ui_kit records it in the mod's copy.</summary>
-    public const string KitVersion = "0.4.0";
+    public const string KitVersion = "0.5.0";
 
     private const int MaxOnceKeys = 256;
 
     private readonly HashSet<string> _once = new HashSet<string>(StringComparer.Ordinal);
     private readonly List<IFnsClosable> _open = new List<IFnsClosable>();
+    private readonly List<(IDisposable Handle, DateTime Since)> _lingering = new List<(IDisposable, DateTime)>();
+    private int _escapeUpFrames;
     private IFnsModUiApp? _app;
     private bool _appSearched;
     private bool _started;
@@ -56,6 +58,12 @@ public sealed class FnsUi
 
     /// <summary>True while any kit screen or radial is open.</summary>
     public bool AnyOpen => _open.Count > 0;
+
+    /// <summary>True while Esc is held down.</summary>
+    public bool EscapeDown => Keyboard is { } keyboard && KeyboardInputs.Escape.IsActive(keyboard);
+
+    /// <summary>True while a closed screen still holds the keyboard until Esc is let go (see <see cref="Release"/>).</summary>
+    public bool Lingering => _lingering.Count > 0;
 
     /// <summary>Writes a log line with the app's prefix.</summary>
     public void Log(string message)
@@ -141,6 +149,53 @@ public sealed class FnsUi
     /// <summary>Called by kit UI when it closes.</summary>
     public void Closed(IFnsClosable ui) => _open.Remove(ui);
 
+    /// <summary>
+    /// Disposes a closed screen's handle, but not while Esc is down: Esc closes kit UI on the frame it goes down, and a
+    /// screen gone on that same frame lets the game read the press as its own and open the pause menu (seen in FNS PiP,
+    /// 2026-12-18). Until Esc is up for two frames (3 s at most) the screen stays, emptied, and keeps the input.
+    /// </summary>
+    public void Release(IDisposable handle, object? view = null)
+    {
+        if (!EscapeDown)
+        {
+            handle.Dispose();
+            return;
+        }
+
+        try
+        {
+            if (view != null)
+                FnsReflect.Set(view, "Content", null);
+        }
+        catch (Exception ex)
+        {
+            LogOnce("linger-clear", "linger: could not empty the screen: " + ex.Message);
+        }
+
+        _lingering.Add((handle, DateTime.UtcNow));
+        _escapeUpFrames = 0;
+    }
+
+    /// <summary>The local player's controller (ClientPlayersSessionComponent.LocalPlayerController), or null.</summary>
+    public object? PlayerController()
+    {
+        Session? session = GameSession;
+        if (session == null)
+            return null;
+
+        Type type = FnsReflect.Type("Keen.Game2.Client.GameSystems.PlayerControl.ClientPlayersSessionComponent", "Game2.Client");
+        object? players = FnsReflect.CallGeneric(session.SessionComponents, "TryGet", type);
+        return players == null ? null : FnsReflect.Get(players, "LocalPlayerController");
+    }
+
+    /// <summary>The local player's character entity (also while seated), or null while there is none.</summary>
+    public object? Character()
+    {
+        object? controller = PlayerController();
+        object? bottom = controller == null ? null : FnsReflect.Call(controller, "GetBottomControllable");
+        return bottom == null ? null : FnsReflect.Get(bottom, "Entity");
+    }
+
     /// <summary>The frame: called by FnsHook with the client session's ClientManagedWorldAreaSessionComponent.</summary>
     internal void Tick(SessionComponent from)
     {
@@ -152,11 +207,13 @@ public sealed class FnsUi
                 GameSession = session;
                 _inGameUi = null;
                 _open.Clear();
+                DropLingering();
             }
 
             FnsReload.Install(this);
             Keyboard = KeyboardDevice();
             CloseOnEscape();
+            Linger();
 
             if (!_appSearched)
             {
@@ -192,6 +249,44 @@ public sealed class FnsUi
             _open[_open.Count - 1].Close();
 
         _escapeWasDown = down;
+    }
+
+    private void Linger()
+    {
+        if (_lingering.Count == 0)
+            return;
+
+        _escapeUpFrames = EscapeDown ? 0 : _escapeUpFrames + 1;
+        DateTime now = DateTime.UtcNow;
+        for (int i = _lingering.Count - 1; i >= 0; i--)
+        {
+            if (_escapeUpFrames < 2 && now - _lingering[i].Since < TimeSpan.FromSeconds(3))
+                continue;
+
+            IDisposable handle = _lingering[i].Handle;
+            _lingering.RemoveAt(i);
+            Dispose(handle);
+        }
+    }
+
+    private void DropLingering()
+    {
+        foreach ((IDisposable handle, DateTime _) in _lingering)
+            Dispose(handle);
+
+        _lingering.Clear();
+    }
+
+    private void Dispose(IDisposable handle)
+    {
+        try
+        {
+            handle.Dispose();
+        }
+        catch (Exception ex)
+        {
+            LogOnce("linger-dispose", "linger: closing a screen failed: " + ex.Message);
+        }
     }
 
     private static Session? SessionOf(SessionComponent component) =>

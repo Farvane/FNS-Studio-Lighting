@@ -32,28 +32,28 @@ public static class FnsTokens
     public const string Backdrop = "#A0000000";
 
     /// <summary>Screen and hub background.</summary>
-    public const string Panel = "#171F27";
+    public const string Panel = "#15181C";
 
     /// <summary>1 px panel and wedge outlines.</summary>
-    public const string PanelBorder = "#42525F";
+    public const string PanelBorder = "#3C444C";
 
     /// <summary>Radial wedge fill.</summary>
-    public const string Wedge = "#23323E";
+    public const string Wedge = "#1A1E23";
 
     /// <summary>Body text and icon strokes.</summary>
-    public const string TextPrimary = "#C4D6E2";
+    public const string TextPrimary = "#ECEFF1";
 
-    /// <summary>Hints (TextPrimary at 70 %).</summary>
-    public const string TextSecondary = "#B3C4D6E2";
+    /// <summary>Hints and secondary text (FnsPaint.Muted).</summary>
+    public const string TextSecondary = "#8B949C";
 
     /// <summary>Typed text in a text box: clearly brighter than the example text (the theme's own colours are nearly equal).</summary>
     public const string InputText = "#FFFFFF";
 
-    /// <summary>The FNS accent (OPC Orange): the 2 px rule under a title, nothing else.</summary>
-    public const string Accent = "#B54617";
+    /// <summary>FNS screen orange: highlights, the machine's work (FnsPaint.Orange).</summary>
+    public const string Accent = "#FF8200";
 
     /// <summary>Navigation and sensor information; hover and focus.</summary>
-    public const string Info = "#3584C4";
+    public const string Info = "#5AB4F0";
 
     /// <summary>Normal state; toggle ON dot.</summary>
     public const string Ok = "#42B77B";
@@ -65,7 +65,7 @@ public static class FnsTokens
     public const string Warning = "#D84B42";
 
     /// <summary>Toggle OFF dot, disabled items.</summary>
-    public const string Off = "#465664";
+    public const string Off = "#3C444C";
 
     /// <summary>Title text size.</summary>
     public const double TitleSize = 25;
@@ -83,7 +83,7 @@ public static class FnsTokens
     public const double Spacing = 10;
 
     /// <summary>Panel corner radius.</summary>
-    public const double CornerRadius = 6;
+    public const double CornerRadius = 0;
 
     /// <summary>Toast timeout in seconds.</summary>
     public const double ToastSeconds = 4;

@@ -1,0 +1,45 @@
+{
+ "about": "Toolbar button icons and the Circle F (kit 0.5.0), and a default toolbar nothing uses that refers to them: the Builder leaves pictures nothing refers to out of the published mod (FNS PiP toolbar/holder.ops.json).",
+ "ops": [
+  {
+   "kind": "import",
+   "folder": "Assets",
+   "files": [
+    "C:/dev/farvane/FNS-Studio-Lighting/toolbar/build/FNSStudioTool_Menu.png",
+    "C:/dev/farvane/FNS-Studio-Lighting/toolbar/build/FNSStudioTool_Power.png",
+    "C:/dev/farvane/FNS-Studio-Lighting/toolbar/build/FNSStudioTool_Compare.png",
+    "C:/dev/farvane/FNS-Studio-Lighting/toolbar/build/FNSStudioTool_Adjust.png",
+    "C:/dev/farvane/FNS-Studio-Lighting/toolbar/build/FNSStudioTool_Hud.png",
+    "C:/dev/farvane/FNS-Studio-Lighting/toolbar/build/FNSStudioTool_Turntable.png",
+    "C:/dev/farvane/FNS-Studio-Lighting/toolbar/build/FNSStudioTool_On.png",
+    "C:/dev/farvane/FNS-Studio-Lighting/toolbar/build/FNSCircleF.png"
+   ]
+  },
+  {
+   "kind": "copy_definition",
+   "source": "vanilla:Assets/System/Configurations/PlayerToolbarServerConfiguration_DefaultToolbarDefinition.def",
+   "folder": "Assets",
+   "name": "FNSStudioToolbarIcons"
+  },
+  {
+   "kind": "barrier"
+  },
+  {
+   "kind": "set",
+   "asset": "Assets/FNSStudioToolbarIcons.partialdef",
+   "values": {},
+   "add": {
+    "Tiles[#efa651e3-f4a7-4272-a20a-c9cfeb95b637][#4faa8bf7-6b87-4bcc-96fc-343d6db5dd87].Overlays": [
+     "@Assets/FNSStudioTool_Menu.png",
+     "@Assets/FNSStudioTool_Power.png",
+     "@Assets/FNSStudioTool_Compare.png",
+     "@Assets/FNSStudioTool_Adjust.png",
+     "@Assets/FNSStudioTool_Hud.png",
+     "@Assets/FNSStudioTool_Turntable.png",
+     "@Assets/FNSStudioTool_On.png",
+     "@Assets/FNSCircleF.png"
+    ]
+   }
+  }
+ ]
+}

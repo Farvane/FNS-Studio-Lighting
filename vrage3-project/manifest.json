@@ -3,9 +3,20 @@
   "status": "Captured by FNS Dev MCP mod_snapshot",
   "source_archive": "source-assets.zip",
   "excluded": [
-    "ModProject.modhub-metadata (local/Workshop metadata)"
+    "ModProject.modhub-metadata (local/Workshop metadata)",
+    "generated Content (.vrm, .dds, .vrb, copied images)"
   ],
   "files": {
+    "Assets/FNSCircleF.png": {
+      "bytes": 35974,
+      "sha256": "ebdfdb6b849b92d1ce498701305850976fa887f80d113f16fac39dc0e6b721d4",
+      "location": "source-assets.zip"
+    },
+    "Assets/FNSCircleF.png.meta": {
+      "bytes": 1110,
+      "sha256": "3923cc3990a551bd482955a253979abbc9b13432069a79e1a575e59e6e5cd7bb",
+      "location": "snapshot"
+    },
     "Assets/FNSModUiPlaceholder.png": {
       "bytes": 247,
       "sha256": "381eaeb8ad4ec26fb93444d999f08d1ebcbb4a429396d10cefc4947e6e3ccdf5",
@@ -16,9 +27,94 @@
       "sha256": "c28831166137b6bd9c9a0a77c4c55cbdb5838c60b0886188c06f5da74b27ecd9",
       "location": "snapshot"
     },
+    "Assets/FNSStudioTool_Adjust.png": {
+      "bytes": 9313,
+      "sha256": "0027c0116022143ea6b6f768c9f584f58034d05c082478c063942f5918b8180e",
+      "location": "source-assets.zip"
+    },
+    "Assets/FNSStudioTool_Adjust.png.meta": {
+      "bytes": 1120,
+      "sha256": "499054eec3e2865c77f8421c2449bf8abe398932b67a46adb5a6c2bbe63ad722",
+      "location": "snapshot"
+    },
+    "Assets/FNSStudioTool_Compare.png": {
+      "bytes": 6592,
+      "sha256": "2710a31213bfa388522bc7f4cc4cac11656d50f9abbca2c36c0ee70046d68e3f",
+      "location": "source-assets.zip"
+    },
+    "Assets/FNSStudioTool_Compare.png.meta": {
+      "bytes": 1121,
+      "sha256": "ddd57809819874a2311b925244580b57405dc615a141a191267a18b0d2652886",
+      "location": "snapshot"
+    },
+    "Assets/FNSStudioTool_Hud.png": {
+      "bytes": 10924,
+      "sha256": "00278728554be92a03fe64ae0744838bd5c623ff504142cc5b3f05ec667a06fc",
+      "location": "source-assets.zip"
+    },
+    "Assets/FNSStudioTool_Hud.png.meta": {
+      "bytes": 1117,
+      "sha256": "37f595d4b7992f4565e39de0651aea831c03814ce6a109593873f9c24e2381cb",
+      "location": "snapshot"
+    },
+    "Assets/FNSStudioTool_Menu.png": {
+      "bytes": 14188,
+      "sha256": "d8b60a3fb74029b78877a238b3a910b9793d93cdb58324b81b91026112c177ca",
+      "location": "source-assets.zip"
+    },
+    "Assets/FNSStudioTool_Menu.png.meta": {
+      "bytes": 1118,
+      "sha256": "82319bd5b67d89b727e58fc2425cb9b07642a87f5582e417b27eb4c99fca691b",
+      "location": "snapshot"
+    },
+    "Assets/FNSStudioTool_On.png": {
+      "bytes": 287,
+      "sha256": "7da173f9493a723be5a3c8190d4f0de006bcb8277cb9387f1ebff7519967f3a3",
+      "location": "source-assets.zip"
+    },
+    "Assets/FNSStudioTool_On.png.meta": {
+      "bytes": 1116,
+      "sha256": "4a91b05be900d7dfceb9fa58ad701510094f65acf5c6fca62101429abbb9307d",
+      "location": "snapshot"
+    },
+    "Assets/FNSStudioTool_Power.png": {
+      "bytes": 11804,
+      "sha256": "6577028ab3ce89e4c7fa28d05caed68e656c837c911e687b7e35ba81c3e1f3c5",
+      "location": "source-assets.zip"
+    },
+    "Assets/FNSStudioTool_Power.png.meta": {
+      "bytes": 1119,
+      "sha256": "c98fe9ba3063ad82e3d5fd15d6250e0e8413261bd15350e8f8a72cd756f14387",
+      "location": "snapshot"
+    },
+    "Assets/FNSStudioTool_Turntable.png": {
+      "bytes": 10565,
+      "sha256": "184f08a734925bafcf6ee336edcf5c3fc032a376b31d7ea0f0c5c881216ace32",
+      "location": "source-assets.zip"
+    },
+    "Assets/FNSStudioTool_Turntable.png.meta": {
+      "bytes": 1123,
+      "sha256": "ce075709dbb4b288270ae48954ae9d8889ad9df2923676fb091443ddba1c6407",
+      "location": "snapshot"
+    },
+    "Assets/FNSStudioToolbarIcons.partialdef": {
+      "bytes": 3030,
+      "sha256": "709a7a4b4bdfc4f42ed6db5ed50d6005c49877c44a8935067b106e3c192dbeed",
+      "location": "snapshot"
+    },
+    "Assets/FNSStudioToolbarIcons.partialdef.meta": {
+      "bytes": 1129,
+      "sha256": "d8ec977af97938e92d6a231212a5f7a9d4eb4f81803cca0df6315d6c69c951f8",
+      "location": "snapshot"
+    },
     "Assets.meta": {
       "bytes": 400,
       "sha256": "07587d2286b28fda38d85682d704e94019033b92a62dd9b078ab6dca7d11924f",
+      "location": "snapshot"
+    },
+    "Content/FNSStudioToolbarIcons.def": {
+      "bytes": 2666,
+      "sha256": "874c6826085d12cc997203347353ce18cf75ac2c9ec7ec27774c8e3ba7047067",
       "location": "snapshot"
     },
     "Content.meta": {
@@ -37,8 +133,8 @@
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsAvalonia.cs": {
-      "bytes": 8745,
-      "sha256": "93e96d888ba9ab59bf1905bd89b8c1c1b6301835eaf7ee565ce555b9cc60a233",
+      "bytes": 9034,
+      "sha256": "92396254dc84ac62484ed756c1126a912054f2a8c26b0f1bf78910dce1fc086a",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsChord.cs": {
@@ -51,9 +147,24 @@
       "sha256": "3ec28ecae11eb18b9dd41ce331060f3e2afa759d63a90957f6fc080b174da4b5",
       "location": "snapshot"
     },
+    "Scripts/Client/FnsModUi/FnsHud.cs": {
+      "bytes": 3727,
+      "sha256": "b6b99c67b68d86c172b8afbf89172ee8375449fd49f879a508ae2cfacfb24b04",
+      "location": "snapshot"
+    },
+    "Scripts/Client/FnsModUi/FnsInput.cs": {
+      "bytes": 3791,
+      "sha256": "43c3a69d57006635fa675ac8b15b3020d98356293e780ad88320471996e2f3d5",
+      "location": "snapshot"
+    },
+    "Scripts/Client/FnsModUi/FnsLetters.cs": {
+      "bytes": 22548,
+      "sha256": "495e220d8b793525d208dc42a81cefa0577c0a95522e8c6eabefe91fd9a19699",
+      "location": "snapshot"
+    },
     "Scripts/Client/FnsModUi/FnsModUi.cs": {
-      "bytes": 3620,
-      "sha256": "f986e468fa95a4b4aeeaf1efcc5015982603c4f0641fa7b2c1ddd0d1d8c82ea9",
+      "bytes": 3539,
+      "sha256": "11468bb48a36f646264a9351fa695dbf624fbcabe949b1cec7096f5a58383a99",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsModUi.kit.json": {
@@ -61,29 +172,44 @@
       "sha256": "cec70df22bb6902a72d0599f76efabb119cdef1113d2b7eb0e15678ab03e2e3b",
       "location": "snapshot"
     },
+    "Scripts/Client/FnsModUi/FnsPaint.cs": {
+      "bytes": 19898,
+      "sha256": "578907ddfc596eb0572c451cf2e7961cff0d7b11c35e3978c3921ca3394cf75a",
+      "location": "snapshot"
+    },
     "Scripts/Client/FnsModUi/FnsRadial.cs": {
-      "bytes": 15866,
-      "sha256": "0a9e7464c87f4c06033f12a6936f84a0b1144542a39e81422d8f3c83ff6ab65f",
+      "bytes": 18120,
+      "sha256": "106988dd301e91c5eadd1b74c51af3abc34bfe0844227d2f09a4b402eed253ee",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsReflect.cs": {
-      "bytes": 7719,
-      "sha256": "367402386ff03fc8905ca1ed4c8e2a109e71be8d2d85e4f4d517536db637e6fd",
+      "bytes": 9000,
+      "sha256": "dc4bb82752a5b2d5e40d0f11faf8a49cf85aa752b47a4ccbae6989b6461d61ce",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsReload.cs": {
-      "bytes": 5517,
-      "sha256": "c28682f96e51790bc9d4b7366773b443d3aa02506ce18a9139499a07937237a3",
+      "bytes": 5725,
+      "sha256": "a011d80bfe7549dd8ad2acdbaedd8ae9e59b08d201c78bd291f47b3babbf42ca",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsScreen.cs": {
-      "bytes": 8681,
-      "sha256": "4a8be90e4a4b05821bcf147f17b2e026916b75c53776e0718a31b87fa68efc88",
+      "bytes": 9296,
+      "sha256": "27ba5ae5615b7eab1617e0c05a6ae692f10a25554759995bf64ae854d819ff3a",
+      "location": "snapshot"
+    },
+    "Scripts/Client/FnsModUi/FnsToolbar.cs": {
+      "bytes": 19521,
+      "sha256": "26c88e261db852e4b3efd077df255041ddfd0ceaabf47f167702649dfc58d8d8",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsUi.cs": {
-      "bytes": 7916,
-      "sha256": "dfb3fcdd1c407cdfe2ce6ca0f00ed49dcd4373715c3613c508fd44aa8c0624b9",
+      "bytes": 11043,
+      "sha256": "9b116af33bd4bde7f0c34e655757051ce7cabb65fe3690f7b081f560601a330b",
+      "location": "snapshot"
+    },
+    "Scripts/Client/FnsModUi/FnsWindowForm.cs": {
+      "bytes": 7737,
+      "sha256": "b7cdda85ea654e7932219a052b11de7ee8ac4dc2b5deb09d4d571e6e58b7b61c",
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/ExtraLights.cs": {
@@ -97,8 +223,8 @@
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/LightingScreens.cs": {
-      "bytes": 24514,
-      "sha256": "e1f10b50a604e6f9ce8c5f65cdc9f92ec7617db01170a81a49df17163980c830",
+      "bytes": 24032,
+      "sha256": "f71bd3581f878f303a2f52191b67d8128b0fc2cfd4032a3cdebbc79e7e7be996",
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/LightingSettings.cs": {
@@ -127,8 +253,8 @@
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/StudioApp.cs": {
-      "bytes": 20743,
-      "sha256": "67320a77e4ec83a4147c2d052ad884168073a472298d33f3780714af625bb799",
+      "bytes": 25123,
+      "sha256": "5c907ef4160cf65ccc419a81cb85d337911fecd15bbf727becf7279a2c030786",
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/StudioLightingBridge.cs": {
@@ -150,13 +276,8 @@
       "bytes": 8811,
       "sha256": "77be1945ac0b8ff97765c4dd6f824aece3614e17469f2307a9f6dbac048177c5",
       "location": "snapshot"
-    },
-    "Scripts/Client/StudioLighting/WindowForm.cs": {
-      "bytes": 7477,
-      "sha256": "d7162dd8452560a9ea20bddcf367bc3826994c9f60366bede0479fe00b9d9889",
-      "location": "snapshot"
     }
   },
-  "archive_sha256": "0aa775ff577c6ea53fe2a48e7d757ddbf2dbc38da43ce9e49ff858f2332eda87",
-  "archive_bytes": 387
+  "archive_sha256": "b1544d5ffad7b984de49dd7cbef3dc43992fc89b5c369533382c42f4803ce688",
+  "archive_bytes": 99998
 }

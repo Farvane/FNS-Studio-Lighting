@@ -49,6 +49,11 @@ public static class FnsAvalonia
         object button = Control("Controls.Button");
         FnsReflect.Set(button, "Content", label);
         FnsReflect.Set(button, "FontSize", FnsTokens.BodySize);
+        FnsReflect.Set(button, "Background", Brush(FnsTokens.Wedge));          // the FNS screen look: a plate with a dark edge
+        FnsReflect.Set(button, "BorderBrush", Brush(FnsTokens.PanelBorder));
+        FnsReflect.Set(button, "BorderThickness", Thickness(1));
+        FnsReflect.Set(button, "Foreground", Brush(FnsTokens.TextPrimary));
+        FnsReflect.Set(button, "CornerRadius", FnsReflect.New(FnsReflect.Avalonia("Avalonia.CornerRadius"), FnsTokens.CornerRadius));
         if (minWidth > 0)
             FnsReflect.Set(button, "MinWidth", minWidth);
 

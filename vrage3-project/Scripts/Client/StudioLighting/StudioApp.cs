@@ -1,6 +1,7 @@
 // FNS Studio Lighting (vanilla mod, needs -loadScripts): the kit app. Port of the plugin's ClientPlugin/Plugin.cs. One
 // hotkey (default Ctrl+Alt+F6, see FNS-Dev-MCP docs/UI_STANDARDS.md) opens the FNS radial: Studio on/off, Presets,
-// Adjust, Compare (A/B), World, Turntable, Settings. Client-only: render settings in memory, never sent or saved into the
+// Adjust, Compare (A/B), World, Turntable, Hide HUD, Settings. Six of them are also toolbar buttons (G-screen: FNS Tools >
+// Studio Lighting); their ids are saved in players' worlds and never change. Client-only: render settings in memory, never sent or saved into the
 // world. When the Studio Lighting Pulsar plugin is loaded the mod stands down (two owners would fight over the frame).
 #nullable enable
 using System;
@@ -25,6 +26,8 @@ public sealed class StudioApp : IFnsModUiApp
     private const string CompareIcon = "M4 5 H11 V19 H4 Z M13 5 H20 V19 H13 Z";
     private const string WorldIcon = "M12 3 A9 9 0 1 0 12.01 3 M3 12 H21 M12 3 A4.5 9 0 0 0 12 21 A4.5 9 0 0 0 12 3";
     private const string TurntableIcon = "M4 12 A8 4 0 1 0 20 12 A8 4 0 1 0 4 12 M12 4 V12 M17 15 L20 12 L21 16";
+    private const string HudIcon = "M2 12 C6 6 18 6 22 12 C18 18 6 18 2 12 M12 9 A3 3 0 1 0 12.01 9 M4 20 L20 4";
+    private const string CircleF = "32e1b6e0-a3b9-4b94-91e9-5358152df01f";   // Assets/FNSCircleF.png
     private const string SettingsIcon = "M12 8 A4 4 0 1 0 12.01 8 M12 2 V5 M12 19 V22 M2 12 H5 M19 12 H22 M5 5 L7 7 M17 17 L19 19 M5 19 L7 17 M17 7 L19 5";
 
     private readonly List<string> _loadWarnings = new List<string>();
@@ -45,6 +48,9 @@ public sealed class StudioApp : IFnsModUiApp
     private string? _worldId;
     private DateTime _worldCheckAt;
     private int _worldChecks;
+    private readonly FnsHud _hud = new FnsHud();
+    private bool _hudHidden;
+    private FnsToolbar? _toolbar;
 
     /// <inheritdoc/>
     public string Name => "Studio Lighting";
@@ -111,6 +117,15 @@ public sealed class StudioApp : IFnsModUiApp
         _lights = new ExtraLights();
         _turntable = new Turntable();
         _screens = new LightingScreens(ui, this);
+        FnsCircleF.Asset = CircleF;
+        _toolbar = new FnsToolbar("FNS.StudioLighting", ToolbarButtons(), ButtonItem, text => ui.Toast(text))
+        {
+            Prefix = "Studio",
+            Category = "FNS Tools",
+            Page = "Studio Lighting",
+            PageHint = "Drag a Studio Lighting button to your toolbar. Using it won't put away your tool.",
+            OnOverlay = "cf2ea531-1175-48ce-a451-cb40a204c8ea",                // Assets/FNSStudioTool_On.png
+        };
         StudioLightingBridge.Attach(this);
         UpdateLights();
         StudioLog.Info("mod v" + Version + " loaded on SE2 " + (_controller.RunningBuild ?? "unknown") + "; hotkey " + (_hotkey?.Text ?? "off") +
@@ -133,7 +148,14 @@ public sealed class StudioApp : IFnsModUiApp
             _worldChecks = 0;
             _worldCheckAt = DateTime.UtcNow + TimeSpan.FromSeconds(1);
             _turntable?.Abort("the world changed");
+            ShowHud();
+            _toolbar?.Forget();
         }
+
+        if (_hudHidden)
+            _hud.Hide(ui);
+
+        _toolbar?.Step(ui);
 
         CheckLeaving(session);
         if (!StandingDown)
@@ -377,26 +399,99 @@ public sealed class StudioApp : IFnsModUiApp
     internal void OpenRadial(FnsUi ui)
     {
         StudioLog.Debug("Hotkey: opening the radial");
-        FnsRadial.Open(ui, new[]
+        FnsRadial.Open(ui, TopRing(ui));
+    }
+
+    private List<FnsRadialItem> TopRing(FnsUi ui) => new List<FnsRadialItem>
+    {
+        PowerItem(ui),
+        new FnsRadialItem("Presets") { Icon = PresetsIcon, Disabled = NotRunning, Children = PresetRing, Does = "Load one of your lighting presets, or save and edit them." },
+        AdjustItem(),
+        new FnsRadialItem("Compare") { Icon = CompareIcon, Disabled = NotRunning, Children = CompareRing, Does = "Switch between two presets, A and B, to compare them on the same scene." },
+        new FnsRadialItem("World") { Icon = WorldIcon, Disabled = NotRunning, Children = WorldRing, Does = "Make this world load a preset of its own every time." },
+        new FnsRadialItem("Turntable") { Icon = TurntableIcon, Disabled = NotRunning, Children = TurntableRing, Does = "Circle the camera round the grid you look at and save a screenshot at each step, without the HUD." },
+        HudItem(),
+        new FnsRadialItem("Settings") { Icon = SettingsIcon, Run = () => _screens!.OpenSettings(), Does = "Hotkey, file locations and other settings." },
+    };
+
+    private FnsRadialItem PowerItem(FnsUi ui) => new FnsRadialItem("Studio")
+    {
+        Icon = PowerIcon,
+        Does = "Turn studio lighting on or off. Off brings back the world's own lighting.",
+        IsOn = () => Enabled,
+        Disabled = NotRunning,
+        Run = () => ToastResult(ui, () =>
         {
-            new FnsRadialItem("Studio")
-            {
-                Icon = PowerIcon,
-                IsOn = () => Enabled,
-                Disabled = NotRunning,
-                Run = () => ToastResult(ui, () =>
+            Apply(!Enabled);
+            return Enabled ? "Studio lighting on." : "Studio lighting off; world lighting restored.";
+        }),
+    };
+
+    private FnsRadialItem AdjustItem() => new FnsRadialItem("Adjust")
+    {
+        Icon = AdjustIcon,
+        Disabled = NotRunning,
+        Run = () => _screens!.OpenAdjust(),
+        Does = "Fine-tune the lighting in a window beside your view.",
+    };
+
+    private FnsRadialItem HudItem() => new FnsRadialItem("Hide HUD")
+    {
+        Icon = HudIcon,
+        Does = "Hide the HUD for clean screenshots: toolbar, crosshair, suit and hints. Press again to bring it back.",
+        IsOn = () => _hudHidden,
+        Run = () =>
+        {
+            if (_hudHidden)
+                ShowHud();
+            else
+                _hudHidden = true;
+        },
+    };
+
+    private void ShowHud()
+    {
+        _hudHidden = false;
+        _hud.Show();
+    }
+
+    // ---- Toolbar buttons (owner-approved set, 2026-12-20). Never rename an id: players' saved toolbars hold them. ----
+
+    private static List<FnsToolbarButton> ToolbarButtons() => new List<FnsToolbarButton>
+    {
+        new FnsToolbarButton("Menu", "Studio Lighting menu", "Open the Studio Lighting menu.", "0af122f8-27e3-4710-9fd8-fc9410ba76c9"),
+        new FnsToolbarButton("Power", "Studio on / off", "Turn studio lighting on or off.", "badc75fc-df77-4e9a-9481-05c017fdf6ad"),
+        new FnsToolbarButton("Compare", "Toggle A / B", "Switch between your A and B presets.", "4c58f598-d10d-4f87-a013-e3e8a04fcd73"),
+        new FnsToolbarButton("Adjust", "Adjust window", "Fine-tune the lighting in a window beside your view.", "afea38f0-3cf9-442e-8425-970f731946c8"),
+        new FnsToolbarButton("Hud", "Hide HUD", "Hide the HUD for clean screenshots. Press again to bring it back.", "12d8e77a-836b-41db-8253-b0b1a3e9f42b"),
+        new FnsToolbarButton("Turntable", "Turntable", "Open the Turntable menu.", "f18445a4-9a57-4c59-a29a-2b6642bbfff0"),
+    };
+
+    // What a button stands for now: a radial item, or the way to the menu or one of its rings.
+    private FnsRadialItem? ButtonItem(FnsToolbarButton button)
+    {
+        FnsUi ui = FnsUi.Session;
+        switch (button.Id)
+        {
+            case "Menu":
+                return new FnsRadialItem("Studio Lighting menu") { Run = () => OpenRadial(ui) };
+            case "Power":
+                return PowerItem(ui);
+            case "Compare":
+                return CompareRing()[0];
+            case "Adjust":
+                return AdjustItem();
+            case "Hud":
+                return HudItem();
+            case "Turntable":
+                return new FnsRadialItem("Turntable")
                 {
-                    Apply(!Enabled);
-                    return Enabled ? "Studio lighting on." : "Studio lighting off; world lighting restored.";
-                }),
-            },
-            new FnsRadialItem("Presets") { Icon = PresetsIcon, Disabled = NotRunning, Children = PresetRing },
-            new FnsRadialItem("Adjust") { Icon = AdjustIcon, Disabled = NotRunning, Run = () => _screens!.OpenAdjust() },
-            new FnsRadialItem("Compare") { Icon = CompareIcon, Disabled = NotRunning, Children = CompareRing },
-            new FnsRadialItem("World") { Icon = WorldIcon, Disabled = NotRunning, Children = WorldRing },
-            new FnsRadialItem("Turntable") { Icon = TurntableIcon, Disabled = NotRunning, Children = TurntableRing },
-            new FnsRadialItem("Settings") { Icon = SettingsIcon, Run = () => _screens!.OpenSettings() },
-        });
+                    Disabled = NotRunning,
+                    Run = () => FnsRadial.Open(ui, TurntableRing(), new FnsRadialOptions { Title = "Turntable" }),
+                };
+            default:
+                return null;
+        }
     }
 
     private string? NotRunning() => StandingDown ? "The Studio Lighting Pulsar plugin is loaded and owns the lighting" : null;
@@ -437,6 +532,7 @@ public sealed class StudioApp : IFnsModUiApp
         {
             new FnsRadialItem("Toggle A/B")
             {
+                Does = "Switch to the other preset of your A and B pair.",
                 Disabled = () => noPair,
                 Run = () => ToastResult(FnsUi.Session, () => "Showing " + ToggleCompare() + "."),
             },

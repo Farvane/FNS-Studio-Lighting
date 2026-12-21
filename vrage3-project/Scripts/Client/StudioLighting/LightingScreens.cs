@@ -18,7 +18,7 @@ internal sealed class LightingScreens
     private readonly FnsUi _ui;
     private readonly StudioApp _app;
     private AdjustView? _adjust;
-    private WindowForm? _form;
+    private FnsWindowForm? _form;
     private DateTime _flushAt;
     private DateTime _statusAt;
 
@@ -83,7 +83,7 @@ internal sealed class LightingScreens
     {
         FnsScreen.Open(_ui, "Adjust", screen =>
         {
-            WindowForm.Dock(screen);
+            FnsWindowForm.Dock(screen);
             var view = new AdjustView(screen, Form(screen), _app, () => _flushAt = DateTime.UtcNow + PreviewDelay);
             _adjust = view;
             view.Build();
@@ -95,8 +95,8 @@ internal sealed class LightingScreens
     {
         FnsScreen.Open(_ui, "Compare", screen =>
         {
-            WindowForm.Dock(screen);
-            WindowForm form = Form(screen);
+            FnsWindowForm.Dock(screen);
+            FnsWindowForm form = Form(screen);
             List<string> names = _app.Settings.PresetNames();
             string first = Find(names, _app.CompareA) ?? BuiltInPresets.Studio;
             string second = Find(names, _app.CompareB) ?? Other(names, first);
@@ -104,7 +104,7 @@ internal sealed class LightingScreens
             object b = List(names, second);
             object showA = form.Button("Show A", () => Show(a, b, true), 130);
             object showB = form.Button("Show B", () => Show(a, b, false), 130);
-            object note = WindowForm.Note(string.Empty, DockedWidth);
+            object note = FnsWindowForm.Note(string.Empty, DockedWidth);
 
             form.OnUpdate(() =>
             {
@@ -127,8 +127,8 @@ internal sealed class LightingScreens
                     return string.Empty;
                 }));
 
-            FnsAvalonia.Add(screen.Body, FnsAvalonia.Row(WindowForm.Text("A", 20), a, showA));
-            FnsAvalonia.Add(screen.Body, FnsAvalonia.Row(WindowForm.Text("B", 20), b, showB));
+            FnsAvalonia.Add(screen.Body, FnsAvalonia.Row(FnsWindowForm.Text("A", 20), a, showA));
+            FnsAvalonia.Add(screen.Body, FnsAvalonia.Row(FnsWindowForm.Text("B", 20), b, showB));
             FnsAvalonia.Add(screen.Body, note);
             form.Update();
         });
@@ -148,10 +148,10 @@ internal sealed class LightingScreens
     {
         FnsScreen.Open(_ui, "Presets", screen =>
         {
-            WindowForm.Dock(screen);
-            WindowForm form = Form(screen);
-            object active = WindowForm.Text(string.Empty, DockedWidth);
-            object name = WindowForm.Input("New name", LightingSettings.MaxPresetNameLength, 280);
+            FnsWindowForm.Dock(screen);
+            FnsWindowForm form = Form(screen);
+            object active = FnsWindowForm.Text(string.Empty, DockedWidth);
+            object name = FnsWindowForm.Input("New name", LightingSettings.MaxPresetNameLength, 280);
             object list = FnsAvalonia.Stack();
             var needName = new List<object>();
             string Typed() => LightingSettings.NormalizeName(FnsAvalonia.TextOf(name));
@@ -184,7 +184,7 @@ internal sealed class LightingScreens
                     bool builtIn = BuiltInPresets.IsBuiltIn(preset);
                     object load = form.Button("Load", () => _app.LoadMessage(preset), 80);
                     FnsAvalonia.SetEnabled(load, !IsShowing(preset));
-                    object row = FnsAvalonia.Row(WindowForm.Text(preset + (builtIn ? " (built in)" : string.Empty), 260), load);
+                    object row = FnsAvalonia.Row(FnsWindowForm.Text(preset + (builtIn ? " (built in)" : string.Empty), 260), load);
                     if (!builtIn)
                     {
                         object rename = form.Button("Rename", () =>
@@ -215,10 +215,10 @@ internal sealed class LightingScreens
             form.OnUpdate(Rebuild);
             FnsAvalonia.OnTextChanged(name, NameChanged);
             FnsAvalonia.Add(screen.Body, active);
-            FnsAvalonia.Add(screen.Body, WindowForm.Scroll(list, 460));
+            FnsAvalonia.Add(screen.Body, FnsWindowForm.Scroll(list, 460));
             FnsAvalonia.Add(screen.Body, FnsAvalonia.Heading("Save or rename"));
             FnsAvalonia.Add(screen.Body, FnsAvalonia.Row(name, save));
-            FnsAvalonia.Add(screen.Body, WindowForm.Note("Type a name first. Save keeps the light you see now; Rename gives the name to a saved preset above.", DockedWidth));
+            FnsAvalonia.Add(screen.Body, FnsWindowForm.Note("Type a name first. Save keeps the light you see now; Rename gives the name to a saved preset above.", DockedWidth));
             Rebuild();
         });
     }
@@ -227,15 +227,15 @@ internal sealed class LightingScreens
     {
         FnsScreen.Open(_ui, "Settings", screen =>
         {
-            WindowForm form = Form(screen);
-            object status = WindowForm.Text(string.Empty, 760);
+            FnsWindowForm form = Form(screen);
+            object status = FnsWindowForm.Text(string.Empty, 760);
             form.OnUpdate(() => FnsAvalonia.SetText(status, "Studio lighting: " + _app.PlainStatus + (_app.LightsProblem == null ? string.Empty : Environment.NewLine + _app.LightsProblem)));
             FnsAvalonia.Add(screen.Body, status);
             FnsAvalonia.Add(screen.Body, form.KeyRow("Menu hotkey", () => _app.Settings.Hotkey, _app.SetHotkey, LightingSettings.DefaultHotkey));
             FnsAvalonia.Add(screen.Body, FnsAvalonia.Heading("Troubleshooting"));
-            FnsAvalonia.Add(screen.Body, WindowForm.CheckBox("Write detailed steps to the game log", _app.Settings.DebugLogging, on => form.Run(() => _app.SetDebug(on))));
-            FnsAvalonia.Add(screen.Body, WindowForm.Note("Settings file: " + _app.SettingsFile, 760));
-            FnsAvalonia.Add(screen.Body, WindowForm.Note("Mod v" + StudioApp.Version + " on SE2 " + (_app.RunningBuild ?? "unknown") +
+            FnsAvalonia.Add(screen.Body, FnsWindowForm.CheckBox("Write detailed steps to the game log", _app.Settings.DebugLogging, on => form.Run(() => _app.SetDebug(on))));
+            FnsAvalonia.Add(screen.Body, FnsWindowForm.Note("Settings file: " + _app.SettingsFile, 760));
+            FnsAvalonia.Add(screen.Body, FnsWindowForm.Note("Mod v" + StudioApp.Version + " on SE2 " + (_app.RunningBuild ?? "unknown") +
                 (_app.RunningBuild == LightingController.ValidatedBuild ? string.Empty : " (checked on " + LightingController.ValidatedBuild + ")"), 760));
             form.Update();
             if (_app.LoadWarnings.Count > 0)
@@ -245,7 +245,7 @@ internal sealed class LightingScreens
 
     // ---- Shared helpers ----
 
-    private WindowForm Form(FnsScreen screen) => _form = new WindowForm(_ui, screen, error =>
+    private FnsWindowForm Form(FnsScreen screen) => _form = new FnsWindowForm(_ui, screen, error =>
     {
         if (!(error is InvalidOperationException || error is ArgumentException))
             StudioLog.Info("Screen action failed: " + error);
@@ -304,7 +304,7 @@ internal sealed class LightingScreens
     private sealed class AdjustView
     {
         private readonly StudioApp _app;
-        private readonly WindowForm _form;
+        private readonly FnsWindowForm _form;
         private readonly Action _changed;
         private readonly List<SliderRow> _sliders = new List<SliderRow>();
         private readonly Dictionary<string, object> _boxes = new Dictionary<string, object>(StringComparer.Ordinal);
@@ -313,7 +313,7 @@ internal sealed class LightingScreens
         private object? _reasons;
         private bool _loading;
 
-        public AdjustView(FnsScreen screen, WindowForm form, StudioApp app, Action changed)
+        public AdjustView(FnsScreen screen, FnsWindowForm form, StudioApp app, Action changed)
         {
             Screen = screen;
             _form = form;
@@ -339,8 +339,8 @@ internal sealed class LightingScreens
 
         public void Build()
         {
-            _status = WindowForm.Note(string.Empty, DockedWidth);
-            _enabled = WindowForm.CheckBox("Studio lighting on", _app.Enabled, on =>
+            _status = FnsWindowForm.Note(string.Empty, DockedWidth);
+            _enabled = FnsWindowForm.CheckBox("Studio lighting on", _app.Enabled, on =>
             {
                 if (_loading)
                     return;
@@ -376,12 +376,12 @@ internal sealed class LightingScreens
             AddBox(right, "FixedKeyDirection", "Fixed key direction", current.FixedKeyDirection);
             AddBox(right, "BlackBackdrop", "Black backdrop", current.BlackBackdrop);
             FnsAvalonia.Add(values, FnsAvalonia.Row(left, right));
-            _reasons = WindowForm.Note(string.Empty, DockedWidth);
+            _reasons = FnsWindowForm.Note(string.Empty, DockedWidth);
             FnsAvalonia.Add(values, _reasons);
 
             FnsAvalonia.Add(Screen.Body, _enabled);
             FnsAvalonia.Add(Screen.Body, _status);
-            FnsAvalonia.Add(Screen.Body, WindowForm.Scroll(values, 720));
+            FnsAvalonia.Add(Screen.Body, FnsWindowForm.Scroll(values, 720));
             FnsAvalonia.Add(Screen.Body, FnsAvalonia.Row(_form.Button("Back to FNS Studio", () =>
             {
                 _app.LoadPreset(BuiltInPresets.Studio);
@@ -495,7 +495,7 @@ internal sealed class LightingScreens
                 reasons.Add("Black backdrop also takes the sky's light away: raise Ambient fill.");
 
             if (_reasons != null)
-                WindowForm.SetNote(_reasons, string.Join(Environment.NewLine, reasons));
+                FnsWindowForm.SetNote(_reasons, string.Join(Environment.NewLine, reasons));
         }
 
         private void Add(object panel, string label, double min, double max, double step, Func<LightingValues, float> read, Action<LightingValues, float> write)
@@ -507,7 +507,7 @@ internal sealed class LightingScreens
 
         private void AddBox(object panel, string key, string label, bool value)
         {
-            object box = WindowForm.CheckBox(label, value, _ => Changed());
+            object box = FnsWindowForm.CheckBox(label, value, _ => Changed());
             _boxes[key] = box;
             FnsAvalonia.Add(panel, box);
         }
@@ -536,7 +536,7 @@ internal sealed class LightingScreens
             FnsReflect.Set(_slider, "Width", 360.0);
             FnsAvalonia.Align(_slider, null, "Center");
             FnsReflect.On(_slider, "ValueChanged", (_, _) => changed());
-            Panel = FnsAvalonia.Row(WindowForm.Text(label, 220), _slider);
+            Panel = FnsAvalonia.Row(FnsWindowForm.Text(label, 220), _slider);
         }
 
         public string Name { get; }

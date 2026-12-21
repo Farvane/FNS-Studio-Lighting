@@ -1,15 +1,14 @@
-// FNS Studio Lighting (vanilla mod): window helpers on top of the kit's FnsScreen and FnsAvalonia: docking a window beside the view,
-// left-aligned text, "press it again" confirmations and press-a-key hotkeys. The same file (apart from the namespace) is
-// in FNS Studio Lighting and FNS Paint Gun Color Picker; change both.
+// FNS mod UI kit: window helpers on top of FnsScreen and FnsAvalonia: docking a window beside the view, left-aligned
+// text, "press it again" confirmations and press-a-key hotkeys. Was WindowForm.cs in FNS Studio Lighting, FNS Paint Gun
+// Color Picker and FNS PiP (the same file three times); kit 0.5.0.
 #nullable enable
 using System;
 using System.Collections.Generic;
-using Fns.ModUi;
 
-namespace Farvane.StudioLighting.Mod;
+namespace Fns.ModUi;
 
 /// <summary>One open window: runs its buttons, reports on the feedback line, asks before replacing or deleting.</summary>
-internal sealed class WindowForm
+public sealed class FnsWindowForm
 {
     private static readonly TimeSpan CaptureFor = TimeSpan.FromSeconds(8);
 
@@ -23,7 +22,8 @@ internal sealed class WindowForm
     private bool _captureReleased;
     private DateTime _captureUntil;
 
-    public WindowForm(FnsUi ui, FnsScreen screen, Func<Exception, string> describe)
+    /// <summary>A form on <paramref name="screen"/>; <paramref name="describe"/> turns an action's exception into its feedback line.</summary>
+    public FnsWindowForm(FnsUi ui, FnsScreen screen, Func<Exception, string> describe)
     {
         _ui = ui;
         _screen = screen;
@@ -33,6 +33,7 @@ internal sealed class WindowForm
     /// <summary>Adds something to refresh after every action.</summary>
     public void OnUpdate(Action update) => _updates.Add(update);
 
+    /// <summary>Runs every <see cref="OnUpdate"/> refresh.</summary>
     public void Update()
     {
         foreach (Action update in _updates)
@@ -74,6 +75,7 @@ internal sealed class WindowForm
         return false;
     }
 
+    /// <summary>A button whose action runs through <see cref="Run"/>.</summary>
     public object Button(string label, Func<string?> action, double minWidth = 0) =>
         FnsAvalonia.Button(label, () => Run(action), minWidth);
 
@@ -148,6 +150,7 @@ internal sealed class WindowForm
         return block;
     }
 
+    /// <summary>Secondary text of a fixed width.</summary>
     public static object Note(string text, double width) => Text(text, width, FnsTokens.TextSecondary);
 
     /// <summary>Shows a note, or takes its space away when there is nothing to say.</summary>
@@ -166,6 +169,7 @@ internal sealed class WindowForm
         return box;
     }
 
+    /// <summary>A check box that reports each change.</summary>
     public static object CheckBox(string text, bool value, Action<bool> changed)
     {
         object box = FnsAvalonia.Control("Controls.CheckBox");
@@ -175,6 +179,7 @@ internal sealed class WindowForm
         return box;
     }
 
+    /// <summary>A scroll viewer around <paramref name="content"/>.</summary>
     public static object Scroll(object content, double maxHeight)
     {
         object scroll = FnsAvalonia.Control("Controls.ScrollViewer");

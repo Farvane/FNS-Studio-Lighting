@@ -1,11 +1,13 @@
-// FNS mod UI kit: the FNS radial menu (docs/UI_STANDARDS.md section 4), drawn by reflection on a kit screen.
-// Geometry and behaviour follow Build Tools' RadialScreen (v0.13): hub 62, outer 250, icons 34 at 132, labels at
-// 165 (192 under an icon), state dot just outside the hub. The wedge under the pointer highlights; a click picks
-// (the menu closes first, then the action runs); the hub goes back a ring or closes; Esc, a right click or a click
-// outside the outer radius cancels. Disabled items stay in place, dimmed, and toast their reason when picked.
+// FNS mod UI kit: the FNS radial menu in the FNS screen look (owner, 2026-12-20: the PiP Fabricator screens' look everywhere;
+// docs/UI_STANDARDS.md section 4). From FNS PiP's PipRadial (mock-ups and owner approval 2026-12-20). Wedges are the Fabricator's
+// cut plates bent round a hub; the one under the pointer turns white with an orange edge; a card beside the ring says what it
+// does and, when it cannot be used now, why. Click picks (the menu closes first, then the action runs); a right click or the
+// hub goes back a ring, or closes on the top ring; a click outside the ring and Esc close. A disabled item stays in place,
+// dimmed, and picking it does nothing (the card says why); a locked one also says LOCKED.
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Text;
 
 namespace Fns.ModUi;
 
@@ -21,8 +23,11 @@ public sealed class FnsRadialItem
     /// <summary>One word on the top ring, a short phrase on sub-rings.</summary>
     public string Label { get; }
 
-    /// <summary>Stroked SVG path on a 24 x 24 grid (top ring), or null.</summary>
+    /// <summary>Stroked SVG path on a 24 x 24 grid, or null (label only).</summary>
     public string? Icon { get; init; }
+
+    /// <summary>What it does, one or two sentences for the card beside the ring.</summary>
+    public string? Does { get; init; }
 
     /// <summary>What picking it does (after the menu closes). Null with <see cref="Children"/> set: opens the ring.</summary>
     public Action? Run { get; init; }
@@ -30,80 +35,87 @@ public sealed class FnsRadialItem
     /// <summary>The sub-ring (3 to 9 items), built when it opens so it can follow the context.</summary>
     public Func<IReadOnlyList<FnsRadialItem>>? Children { get; init; }
 
-    /// <summary>Toggle state: true = ON dot, false = OFF dot, null (or no function) = no dot.</summary>
+    /// <summary>Toggle state: true = green bar, false = dark bar, null (or no function) = none.</summary>
     public Func<bool?>? IsOn { get; init; }
 
     /// <summary>Why the item cannot be used right now, or null when it can.</summary>
     public Func<string?>? Disabled { get; init; }
+
+    /// <summary>True when it is disabled because it is not unlocked yet (an upgrade): the wedge says LOCKED.</summary>
+    public Func<bool>? Locked { get; init; }
 }
 
-/// <summary>An open FNS radial menu.</summary>
+/// <summary>What an app adds to its radial: a title, its own hub drawing and readouts for the card.</summary>
+public sealed class FnsRadialOptions
+{
+    /// <summary>The top ring's title; default the mod's name.</summary>
+    public string? Title { get; init; }
+
+    /// <summary>Draws the top ring's hub (a circle of radius 70 round x, y); default the Circle F. "CLOSE" is drawn under it.</summary>
+    public Action<FnsPaint, double, double>? Hub { get; init; }
+
+    /// <summary>Lines of "what: value" the card shows under an item that can be used now (PiP: health, power, task).</summary>
+    public Func<IReadOnlyList<(string What, string Value)>>? Now { get; init; }
+}
+
+/// <summary>An open FNS radial menu (UI thread).</summary>
 public sealed class FnsRadial : IFnsClosable
 {
-    private const double Size = 560;
-    private const double Center = Size / 2;
-    private const double HubRadius = 62;
-    private const double OuterRadius = 250;
-    private const double LabelRadius = 165;
-    private const double IconRadius = 132;
-    private const double IconLabelRadius = 192;
-    private const double IconSize = 34;
-    private const double LabelWidth = 120;
+    private const double Wide = 1560, Tall = 700, Cx = Wide / 2, Cy = Tall / 2, Inner = 74, Outer = 250, CardX = Cx + 340, CardW = 430, CardH = 360;
 
     private readonly FnsUi _ui;
-    private readonly Stack<IReadOnlyList<FnsRadialItem>> _rings = new Stack<IReadOnlyList<FnsRadialItem>>();
-    private readonly List<object> _wedges = new List<object>();
-    private object? _canvas;
+    private readonly FnsRadialOptions _options;
+    private readonly Stack<(string Title, IReadOnlyList<FnsRadialItem> Items)> _rings = new Stack<(string, IReadOnlyList<FnsRadialItem>)>();
+    private readonly List<(object Edge, object Plate, object? Icon, List<object> Words, object? Locked, string Ink)> _wedges = new List<(object, object, object?, List<object>, object?, string)>();
+    private readonly FnsPaint _all = new FnsPaint(Wide, Tall);
+    private FnsPaint? _ring;
+    private FnsPaint? _card;
+    private object? _view;
     private IDisposable? _handle;
-    private int _hover = -1;
+    private int _aim = -1;
 
-    private FnsRadial(FnsUi ui)
+    private FnsRadial(FnsUi ui, FnsRadialOptions options)
     {
         _ui = ui;
+        _options = options;
     }
 
+    /// <summary>True until closed.</summary>
+    public bool IsOpen => _handle != null;
+
+    /// <summary>The ring shown and the item under the pointer (for tests).</summary>
+    public string State => !IsOpen ? "closed" : _rings.Peek().Title + ": " + string.Join(", ", Labels()) + " | on " + (_aim < 0 ? "-" : Items[_aim].Label);
+
+    private IReadOnlyList<FnsRadialItem> Items => _rings.Peek().Items;
+
     /// <summary>Opens the radial with <paramref name="top"/> as its top ring (6 to 9 sectors).</summary>
-    public static FnsRadial? Open(FnsUi ui, IReadOnlyList<FnsRadialItem> top)
+    public static FnsRadial? Open(FnsUi ui, IReadOnlyList<FnsRadialItem> top) => Open(ui, top, new FnsRadialOptions());
+
+    /// <summary>
+    /// Opens the radial on <paramref name="top"/>. A ring opened by itself (a toolbar button for one ring) has no way back: its
+    /// hub closes. Give it its own <see cref="FnsRadialOptions.Title"/>.
+    /// </summary>
+    public static FnsRadial? Open(FnsUi ui, IReadOnlyList<FnsRadialItem> top, FnsRadialOptions options)
     {
         (object View, IDisposable Handle)? opened = FnsScreenHost.Session.Open(ui);
         if (opened == null)
             return null;
 
-        var radial = new FnsRadial(ui) { _handle = opened.Value.Handle };
-        object canvas = FnsAvalonia.Control("Controls.Canvas");
-        FnsReflect.Set(canvas, "Width", Size);
-        FnsReflect.Set(canvas, "Height", Size);
-        FnsReflect.Set(canvas, "Background", FnsAvalonia.Brush("#00000000"));
-        FnsReflect.On(canvas, "PointerMoved", (_, e) => radial.Moved(e));
-        FnsReflect.On(canvas, "PointerPressed", (_, e) => radial.Pressed(e));
-        radial._canvas = canvas;
-
-        // An ellipse, not a Border with a corner radius of half its size: the game draws that as a rounded square.
-        object rim = Shape("Controls.Shapes.Ellipse", FnsTokens.Panel);
-        FnsReflect.Set(rim, "Width", Size + 40);
-        FnsReflect.Set(rim, "Height", Size + 40);
-        FnsReflect.Set(rim, "Stroke", FnsAvalonia.Brush(FnsTokens.PanelBorder));
-        FnsReflect.Set(rim, "StrokeThickness", 1.0);
-        object disc = FnsAvalonia.Control("Controls.Grid");
-        FnsAvalonia.Align(disc, "Center", "Center");
-        FnsAvalonia.Align(canvas, "Center", "Center");
-        FnsAvalonia.Add(disc, rim);
-        FnsAvalonia.Add(disc, canvas);
-
-        object backdrop = FnsAvalonia.Control("Controls.Grid");
-        FnsReflect.Set(backdrop, "Background", FnsAvalonia.Brush(FnsTokens.Backdrop));
-        FnsReflect.On(backdrop, "PointerPressed", (_, e) => radial.PressedOutside(e));
-        FnsAvalonia.Add(backdrop, disc);
-        FnsReflect.Set(opened.Value.View, "Content", backdrop);
-
-        radial._rings.Push(top);
+        var radial = new FnsRadial(ui, options) { _handle = opened.Value.Handle, _view = opened.Value.View };
+        object root = FnsAvalonia.Control("Controls.Grid");
+        FnsReflect.Set(root, "Background", FnsAvalonia.Brush("#94000000"));
+        FnsReflect.On(root, "PointerMoved", (_, e) => radial.Moved(e));
+        FnsReflect.On(root, "PointerPressed", (_, e) => radial.Pressed(e));
+        FnsAvalonia.Align(radial._all.Canvas, "Center", "Center");
+        FnsAvalonia.Add(root, radial._all.Canvas);
+        radial._ring = radial._all.Layer(Wide, Tall);
+        radial._card = radial._all.Layer(Wide, Tall);
+        radial._rings.Push(((options.Title ?? ui.App?.Name ?? "FNS").ToUpperInvariant(), top));
         radial.Draw();
+        FnsReflect.Set(opened.Value.View, "Content", root);
         ui.Opened(radial);
         return radial;
     }
-
-    /// <summary>True until closed.</summary>
-    public bool IsOpen => _handle != null;
 
     /// <inheritdoc/>
     public void Close()
@@ -111,146 +123,271 @@ public sealed class FnsRadial : IFnsClosable
         IDisposable? handle = _handle;
         _handle = null;
         _ui.Closed(this);
-        handle?.Dispose();
+        if (handle != null)
+            _ui.Release(handle, _view);
     }
 
-    private IReadOnlyList<FnsRadialItem> Ring => _rings.Peek();
+    /// <summary>Points at an item and picks it, as the mouse does (for tests). -2 is the hub, -1 outside.</summary>
+    public void Test(int item, bool pick)
+    {
+        Aim(item);
+        if (pick)
+            Pick(item);
+    }
+
+    private List<string> Labels()
+    {
+        var all = new List<string>();
+        foreach (FnsRadialItem item in Items)
+            all.Add(item.Label + (Safe(item.Disabled) is { } why ? " (" + why + ")" : string.Empty));
+
+        return all;
+    }
 
     private void Draw()
     {
-        object canvas = _canvas!;
-        FnsAvalonia.Clear(canvas);
+        FnsPaint p = _ring!;
+        p.Clear();
         _wedges.Clear();
-        _hover = -1;
-        IReadOnlyList<FnsRadialItem> ring = Ring;
-        int n = Math.Max(ring.Count, 2);
-        double step = 360.0 / n;
-        for (int i = 0; i < ring.Count; i++)
-        {
-            FnsRadialItem item = ring[i];
-            string? reason = Safe(item.Disabled);
-            double middle = i * step;
-            object wedge = Wedge(middle - step / 2, middle + step / 2);
-            _wedges.Add(wedge);
-            Place(canvas, wedge, 0, 0);
+        _aim = -1;
+        IReadOnlyList<FnsRadialItem> items = Items;
+        int n = Math.Max(items.Count, 3);
+        double half = 180.0 / n;
 
-            double opacity = reason == null ? 1.0 : 0.4;
-            if (item.Icon != null)
+        p.Shape(FnsPaint.Ring(Cx, Cy, Outer + 16), null, FnsPaint.Orange, 3);
+        var seams = new StringBuilder();
+        for (int i = 0; i < n; i++)
+        {
+            double a = -90 + ((i + 0.5) * 360 / n);
+            (double x0, double y0) = FnsPaint.At(Cx, Cy, Outer + 8, a);
+            (double x1, double y1) = FnsPaint.At(Cx, Cy, Outer + 24, a);
+            (double ox, double oy) = FnsPaint.At(0, 0, 2.5, a + 90);
+            seams.Append(FnsPaint.Poly((x0 - ox, y0 - oy), (x1 - ox, y1 - oy), (x1 + ox, y1 + oy), (x0 + ox, y0 + oy)));
+        }
+
+        p.Shape(seams.ToString(), FnsPaint.Orange);
+        var deeper = new StringBuilder();
+        for (int i = 0; i < items.Count; i++)
+        {
+            FnsRadialItem item = items[i];
+            string? why = Safe(item.Disabled);
+            string ink = why == null ? FnsPaint.White : FnsPaint.Dim;
+            double a = -90 + (i * 360.0 / n);
+            object edge = p.Shape(Wedge(Inner, Outer, a, half, 2.5), FnsPaint.Line);
+            object plate = p.Shape(Wedge(Inner + 3, Outer - 4, a, half, 4.5), FnsPaint.Plate);
+            (double x, double y) = FnsPaint.At(Cx, Cy, 166, a);
+            double size = items.Count > 8 ? 22 : 25, room = items.Count > 8 ? 92 : items.Count > 7 ? 112 : items.Count > 6 ? 124 : 140;
+            List<string> lines = FnsPaint.Width(item.Label, size) <= room ? new List<string> { item.Label } : FnsPaint.Lines(item.Label, size, room * 1.3);
+            while (lines.Count > 2)
             {
-                object icon = Icon(item.Icon);
-                FnsReflect.Set(icon, "Opacity", opacity);
-                (double ix, double iy) = Polar(middle, IconRadius);
-                Place(canvas, icon, ix - IconSize / 2, iy - IconSize / 2);
+                lines[lines.Count - 2] += " " + lines[lines.Count - 1];   // two lines at most; Text shrinks a long one
+                lines.RemoveAt(lines.Count - 1);
             }
 
-            object label = Label(item.Label, FnsTokens.BodySize - 3);
-            FnsReflect.Set(label, "Opacity", opacity);
-            (double lx, double ly) = Polar(middle, item.Icon == null ? LabelRadius : IconLabelRadius);
-            Place(canvas, label, lx - LabelWidth / 2, ly - 12);
+            if (lines.Count > 1)
+                y -= 10;                                                   // a long name takes two lines
 
-            bool? on = Safe(item.IsOn);
-            if (on.HasValue)
+            object? icon = null;
+            double words0 = y;
+            if (item.Icon != null)
             {
-                object dot = Shape("Controls.Shapes.Ellipse", on.Value ? FnsTokens.Ok : FnsTokens.Off);
-                FnsReflect.Set(dot, "Width", 10.0);
-                FnsReflect.Set(dot, "Height", 10.0);
-                (double dx, double dy) = Polar(middle, HubRadius + 22);
-                Place(canvas, dot, dx - 5, dy - 5);
+                icon = p.Icon(item.Icon, x, y - 15, items.Count > 8 ? 44 : 50, ink);
+                words0 = y + 27;
+            }
+            else
+            {
+                words0 = y - ((lines.Count - 1) * (size - 2) / 2);
+            }
+
+            var words = new List<object>();
+            for (int l = 0; l < lines.Count; l++)
+                words.Add(p.Text(lines[l], x, words0 + (l * (size - 2)), size, ink, 0, room));
+
+            double below = words0 + ((lines.Count - 1) * (size - 2)) + 21;
+            bool locked = why != null && Safe(item.Locked);
+            _wedges.Add((edge, plate, icon, words, locked ? p.Text("LOCKED", x, below, 15, FnsPaint.Yellow, 0) : null, ink));
+            if (locked)
+                continue;
+
+            if (item.Children != null && item.Run == null)
+                deeper.Append(FnsPaint.Poly((x - 7, below - 3), (x + 7, below - 3), (x, below + 4)));
+            else if (Safe(item.IsOn) is { } on)
+                p.Shape(FnsPaint.Box(x - 13, below - 3, 26, 5), on ? FnsPaint.Green : FnsPaint.Line);
+        }
+
+        if (deeper.Length > 0)
+            p.Shape(deeper.ToString(), FnsPaint.Orange);
+
+        Hub(p);
+        string title = string.Join("  /  ", Titles());
+        double w = Math.Min(FnsPaint.Width(title, 32), 900) + 56, top = Cy - Outer - 74;
+        p.Shape(FnsPaint.Poly((Cx - (w / 2) - 14, top), (Cx + (w / 2) + 14, top), (Cx + (w / 2) - 8, top + 40), (Cx - (w / 2) + 8, top + 40)), FnsPaint.White);
+        p.Text(title, Cx, top + 20, 32, FnsPaint.Ink, 0, w - 40);
+        double foot = Cy + Outer + 32;
+        p.Shape(FnsPaint.Poly((Cx - 110, foot), (Cx + 110, foot), (Cx + 98, foot + 22), (Cx - 98, foot + 22)), FnsPaint.Orange);
+        p.Text("FARVANE NAVAL SYSTEMS", Cx, foot + 11, 17, FnsPaint.Ink, 0);
+        Card();
+    }
+
+    private List<string> Titles()
+    {
+        var all = new List<string>();
+        foreach ((string title, _) in _rings)
+            all.Insert(0, title);
+
+        return all;
+    }
+
+    // The app's hub (or the Circle F) on the top ring; in a deeper ring the way back.
+    private void Hub(FnsPaint p)
+    {
+        p.Shape(FnsPaint.Ring(Cx, Cy, 70), FnsPaint.Ground, FnsPaint.Line, 2);
+        if (_rings.Count > 1)
+        {
+            p.Shape("M" + (Cx + 12) + " " + (Cy - 30) + "L" + (Cx - 14) + " " + (Cy - 8) + "L" + (Cx + 12) + " " + (Cy + 14), null, FnsPaint.White, 6);
+            p.Text("BACK", Cx, Cy + 36, 22, FnsPaint.White, 0);
+            return;
+        }
+
+        try
+        {
+            if (_options.Hub != null)
+                _options.Hub(p, Cx, Cy);
+            else
+                FnsCircleF.Draw(p, Cx - 42, Cy - 44, 84, 66);
+        }
+        catch (Exception error)
+        {
+            _ui.LogOnce("radial-hub:" + error.GetType().Name, "radial hub fault " + error.GetType().Name + ": " + error.Message);
+        }
+
+        p.Text("CLOSE", Cx, Cy + 47, 15, FnsPaint.Muted, 0);
+    }
+
+    private void Card()
+    {
+        FnsPaint p = _card!;
+        p.Clear();
+        FnsRadialItem? item = _aim >= 0 ? Items[_aim] : null;
+        double y = Cy - (CardH / 2);
+        List<string> titles = Titles();
+        p.Frame(CardX, y, CardW, CardH, item == null ? titles[titles.Count - 1] : item.Label.ToUpperInvariant());
+        string does = item == null ? "Point at an item to see what it does." : item.Does ?? (item.Children != null && item.Run == null ? "Opens the " + item.Label + " ring." : item.Label + ".");
+        double next = p.Wrap(does, CardX + 24, y + 96, 23, 382, FnsPaint.White, 4);
+        string? why = item == null ? null : Safe(item.Disabled);
+        p.Label(why == null ? "NOW" : "NOT NOW", CardX + 24, next + 16, 382, 19, why == null ? FnsPaint.Orange : FnsPaint.Yellow);
+        if (why != null)
+        {
+            p.Wrap(char.ToUpperInvariant(why[0]) + why.Substring(1) + ".", CardX + 24, next + 46, 22, 382, FnsPaint.Yellow, 3);
+        }
+        else
+        {
+            double at = next + 46;
+            if (item != null && Safe(item.IsOn) is { } on)
+            {
+                p.Text("State", CardX + 24, at, 22, FnsPaint.Muted);
+                p.Text(on ? "ON" : "OFF", CardX + 406, at, 22, on ? FnsPaint.Green : FnsPaint.White, 1);
+                at += 30;
+            }
+
+            IReadOnlyList<(string What, string Value)>? now = Safe(_options.Now);
+            if (now != null)
+            {
+                foreach ((string what, string value) in now)
+                {
+                    if (at > y + CardH - 60)
+                        break;
+
+                    p.Text(what, CardX + 24, at, 22, FnsPaint.Muted);
+                    p.Text(value, CardX + 406, at, 22, FnsPaint.White, 1, 270);
+                    at += 30;
+                }
             }
         }
 
-        object hub = Shape("Controls.Shapes.Ellipse", FnsTokens.Panel);
-        FnsReflect.Set(hub, "Stroke", FnsAvalonia.Brush(FnsTokens.PanelBorder));
-        FnsReflect.Set(hub, "StrokeThickness", 1.0);
-        FnsReflect.Set(hub, "Width", HubRadius * 2);
-        FnsReflect.Set(hub, "Height", HubRadius * 2);
-        Place(canvas, hub, Center - HubRadius, Center - HubRadius);
-
-        string hubText = _rings.Count > 1 ? "Back" : (_ui.App?.Name ?? "FNS") + "\nClose";
-        object hubLabel = Label(hubText, FnsTokens.BodySize - 4);
-        FnsReflect.Set(hubLabel, "Width", HubRadius * 2 - 14);
-        Place(canvas, hubLabel, Center - (HubRadius * 2 - 14) / 2, Center - (_rings.Count > 1 ? 11 : 22));
+        p.Text(_rings.Count > 1 ? "CLICK  PICK     RIGHT CLICK  BACK     ESC  CLOSE" : "CLICK  PICK     ESC  CLOSE", CardX + 24, y + 324, 17, FnsPaint.Muted);
     }
 
-    private void Moved(EventArgs e)
+    private void Moved(EventArgs e) => Aim(Target(e));
+
+    private void Aim(int item)
     {
-        int index = Target(e);
-        if (index == _hover)
+        item = Math.Max(-1, item);
+        if (item == _aim || item >= _wedges.Count)
             return;
 
-        if (_hover >= 0 && _hover < _wedges.Count)
-            FnsReflect.Set(_wedges[_hover], "Fill", FnsAvalonia.Brush(FnsTokens.Wedge));
+        if (_aim >= 0)
+            Mark(_aim, false);
 
-        _hover = index;
-        if (_hover >= 0 && _hover < _wedges.Count && Safe(Ring[_hover].Disabled) == null)
-            FnsReflect.Set(_wedges[_hover], "Fill", FnsAvalonia.Brush(FnsTokens.Info));
+        _aim = item;
+        if (item >= 0)
+            Mark(item, true);
+
+        Card();
+    }
+
+    private void Mark(int item, bool aimed)
+    {
+        (object edge, object plate, object? icon, List<object> words, object? locked, string ink) = _wedges[item];
+        FnsPaint.Fill(edge, aimed ? FnsPaint.Orange : FnsPaint.Line);
+        FnsPaint.Fill(plate, aimed ? FnsPaint.White : FnsPaint.Plate);
+        if (icon != null)
+            FnsPaint.Stroke(icon, aimed ? FnsPaint.Ink : ink);
+
+        foreach (object line in words)
+            FnsPaint.Fill(line, aimed ? FnsPaint.Ink : ink);
+
+        if (locked != null)
+            FnsPaint.Fill(locked, aimed ? "#8A5A00" : FnsPaint.Yellow);
     }
 
     private void Pressed(EventArgs e)
     {
         FnsReflect.Set(e, "Handled", true);
-        if (Button(e, "IsRightButtonPressed"))
+        object pointer = FnsReflect.Call(e, "GetCurrentPoint", _all.Canvas)!;
+        if (FnsReflect.Get(FnsReflect.Get(pointer, "Properties")!, "IsRightButtonPressed") is true)
+            Back();
+        else
+            Pick(Target(e));
+    }
+
+    private void Back()
+    {
+        if (_rings.Count < 2)
         {
             Close();
             return;
         }
 
-        int index = Target(e);
-        if (index == -2)
+        _rings.Pop();
+        Draw();
+    }
+
+    private void Pick(int target)
+    {
+        if (target == -2)
         {
             Back();
             return;
         }
 
-        if (index < 0)
+        if (target < 0)
         {
             Close();
             return;
         }
 
-        Pick(Ring[index]);
-    }
-
-    private void PressedOutside(EventArgs e)
-    {
-        if (FnsReflect.Get(e, "Handled") is true)
-            return;
-
-        FnsReflect.Set(e, "Handled", true);
-        Close();
-    }
-
-    private void Back()
-    {
-        if (_rings.Count > 1)
-        {
-            _rings.Pop();
-            Draw();
-            return;
-        }
-
-        Close();
-    }
-
-    private void Pick(FnsRadialItem item)
-    {
-        string? reason = Safe(item.Disabled);
-        if (reason != null)
-        {
-            _ui.Toast(item.Label + ": " + reason);
-            return;
-        }
+        FnsRadialItem item = Items[target];
+        if (Safe(item.Disabled) != null)
+            return;                                                        // the card says why
 
         if (item.Children != null && item.Run == null)
         {
-            IReadOnlyList<FnsRadialItem> children = item.Children();
-            if (children.Count == 0)
-            {
-                _ui.Toast(item.Label + ": nothing here right now");
+            IReadOnlyList<FnsRadialItem> deeper = Safe(item.Children) ?? new List<FnsRadialItem>();
+            if (deeper.Count == 0)
                 return;
-            }
 
-            _rings.Push(children);
+            _rings.Push((item.Label.ToUpperInvariant(), deeper));
             Draw();
             return;
         }
@@ -260,127 +397,44 @@ public sealed class FnsRadial : IFnsClosable
         {
             item.Run?.Invoke();
         }
-        catch (Exception ex)
+        catch (Exception error)
         {
-            _ui.Log("radial action '" + item.Label + "' failed " + ex.GetType().Name + ": " + ex.Message);
-            _ui.Toast(item.Label + " failed (" + ex.GetType().Name + "). Check the SE2 log.");
+            _ui.Log("menu action '" + item.Label + "' failed " + error.GetType().Name + ": " + error.Message);
+            _ui.Toast("That didn't work. The game log has the details.");
         }
     }
 
-    /// <summary>-2 = hub, -1 = outside the ring, else the wedge index under the pointer.</summary>
+    // -2 the hub, -1 outside, else the item under the pointer.
     private int Target(EventArgs e)
     {
-        object point = FnsReflect.Call(e, "GetPosition", _canvas)!;
-        double x = (double)FnsReflect.Get(point, "X")! - Center;
-        double y = (double)FnsReflect.Get(point, "Y")! - Center;
-        double distance = Math.Sqrt(x * x + y * y);
-        if (distance < HubRadius)
+        object point = FnsReflect.Call(e, "GetPosition", _all.Canvas)!;
+        double x = (double)FnsReflect.Get(point, "X")! - Cx, y = (double)FnsReflect.Get(point, "Y")! - Cy, r = Math.Sqrt((x * x) + (y * y));
+        if (r < Inner - 4)
             return -2;
 
-        if (distance > OuterRadius)
+        if (r > Outer + 6)
             return -1;
 
-        int n = Math.Max(Ring.Count, 2);
-        double angle = (Math.Atan2(x, -y) * 180 / Math.PI + 360) % 360; // 0 at the top, clockwise
-        int index = (int)Math.Floor((angle + 180.0 / n) / (360.0 / n)) % n;
-        return index < Ring.Count ? index : -1;
+        int n = Math.Max(Items.Count, 3);
+        double angle = ((Math.Atan2(x, -y) * 180 / Math.PI) + 360) % 360;
+        int item = (int)Math.Floor((angle + (180.0 / n)) / (360.0 / n)) % n;
+        return item < Items.Count ? item : -1;
     }
 
-    private bool Button(EventArgs e, string property)
+    // A wedge with cut outer corners: the Fabricator's plate bent into a ring.
+    private static string Wedge(double r0, double r1, double a, double half, double gap)
     {
-        object pointer = FnsReflect.Call(e, "GetCurrentPoint", _canvas)!;
-        return FnsReflect.Get(FnsReflect.Get(pointer, "Properties")!, property) is true;
-    }
+        double g0 = gap / r0 * 180 / Math.PI, g1 = gap / r1 * 180 / Math.PI, cut = half > 22.5 ? 5 * 22.5 / half : 5;
+        var points = new List<(double, double)>();
+        for (int i = 0; i <= 10; i++)
+            points.Add(FnsPaint.At(Cx, Cy, r0, a - half + g0 + (2 * (half - g0) * i / 10)));
 
-    private static object Wedge(double startDeg, double endDeg)
-    {
-        Type point = FnsReflect.Avalonia("Avalonia.Point");
-        Type size = FnsReflect.Avalonia("Avalonia.Size");
-        object P(double deg, double radius)
-        {
-            (double x, double y) = Polar(deg, radius);
-            return FnsReflect.New(point, x, y);
-        }
+        points.Add(FnsPaint.At(Cx, Cy, r1 - 16, a + half - g1));
+        for (int i = 0; i <= 10; i++)
+            points.Add(FnsPaint.At(Cx, Cy, r1, a + half - g1 - cut - (2 * (half - g1 - cut) * i / 10)));
 
-        bool large = endDeg - startDeg > 180;
-        object figure = FnsAvalonia.Control("Media.PathFigure");
-        FnsReflect.Set(figure, "StartPoint", P(startDeg, HubRadius));
-        FnsReflect.Set(figure, "IsClosed", true);
-        object segments = FnsAvalonia.Control("Media.PathSegments");
-        object line1 = FnsAvalonia.Control("Media.LineSegment");
-        FnsReflect.Set(line1, "Point", P(startDeg, OuterRadius));
-        object arc1 = FnsAvalonia.Control("Media.ArcSegment");
-        FnsReflect.Set(arc1, "Point", P(endDeg, OuterRadius));
-        FnsReflect.Set(arc1, "Size", FnsReflect.New(size, OuterRadius, OuterRadius));
-        FnsReflect.Set(arc1, "IsLargeArc", large);
-        FnsReflect.Set(arc1, "SweepDirection", FnsAvalonia.Enum("Media.SweepDirection", "Clockwise"));
-        object line2 = FnsAvalonia.Control("Media.LineSegment");
-        FnsReflect.Set(line2, "Point", P(endDeg, HubRadius));
-        object arc2 = FnsAvalonia.Control("Media.ArcSegment");
-        FnsReflect.Set(arc2, "Point", P(startDeg, HubRadius));
-        FnsReflect.Set(arc2, "Size", FnsReflect.New(size, HubRadius, HubRadius));
-        FnsReflect.Set(arc2, "IsLargeArc", large);
-        FnsReflect.Set(arc2, "SweepDirection", FnsAvalonia.Enum("Media.SweepDirection", "CounterClockwise"));
-        foreach (object s in new[] { line1, arc1, line2, arc2 })
-            FnsAvalonia.Add(new ListAdapter(segments), s);
-
-        FnsReflect.Set(figure, "Segments", segments);
-        object figures = FnsAvalonia.Control("Media.PathFigures");
-        FnsAvalonia.Add(new ListAdapter(figures), figure);
-        object geometry = FnsAvalonia.Control("Media.PathGeometry");
-        FnsReflect.Set(geometry, "Figures", figures);
-
-        object path = Shape("Controls.Shapes.Path", FnsTokens.Wedge);
-        FnsReflect.Set(path, "Data", geometry);
-        FnsReflect.Set(path, "Stroke", FnsAvalonia.Brush(FnsTokens.PanelBorder));
-        FnsReflect.Set(path, "StrokeThickness", 1.0);
-        FnsReflect.Set(path, "IsHitTestVisible", false);
-        return path;
-    }
-
-    private static object Icon(string svg)
-    {
-        object geometry = FnsReflect.CallStatic(FnsReflect.Avalonia("Avalonia.Media.Geometry"), "Parse", svg)!;
-        object path = FnsAvalonia.Control("Controls.Shapes.Path");
-        FnsReflect.Set(path, "Data", geometry);
-        FnsReflect.Set(path, "Stroke", FnsAvalonia.Brush(FnsTokens.TextPrimary));
-        FnsReflect.Set(path, "StrokeThickness", 1.8);
-        FnsReflect.Set(path, "Width", IconSize);
-        FnsReflect.Set(path, "Height", IconSize);
-        FnsReflect.Set(path, "Stretch", FnsAvalonia.Enum("Media.Stretch", "Uniform"));
-        FnsReflect.Set(path, "IsHitTestVisible", false);
-        return path;
-    }
-
-    private static object Label(string text, double size)
-    {
-        object label = FnsAvalonia.Text(text, size);
-        FnsReflect.Set(label, "Width", LabelWidth);
-        FnsReflect.Set(label, "TextAlignment", FnsAvalonia.Enum("Media.TextAlignment", "Center"));
-        FnsReflect.Set(label, "IsHitTestVisible", false);
-        return label;
-    }
-
-    private static object Shape(string type, string fill)
-    {
-        object shape = FnsAvalonia.Control(type);
-        FnsReflect.Set(shape, "Fill", FnsAvalonia.Brush(fill));
-        FnsReflect.Set(shape, "IsHitTestVisible", false);
-        return shape;
-    }
-
-    private static void Place(object canvas, object child, double left, double top)
-    {
-        Type canvasType = canvas.GetType();
-        FnsReflect.CallStatic(canvasType, "SetLeft", child, left);
-        FnsReflect.CallStatic(canvasType, "SetTop", child, top);
-        FnsAvalonia.Add(canvas, child);
-    }
-
-    private static (double X, double Y) Polar(double degrees, double radius)
-    {
-        double r = degrees * Math.PI / 180;
-        return (Center + radius * Math.Sin(r), Center - radius * Math.Cos(r));
+        points.Add(FnsPaint.At(Cx, Cy, r1 - 16, a - half + g1));
+        return FnsPaint.Poly(points.ToArray());
     }
 
     private T? Safe<T>(Func<T>? f)
@@ -392,21 +446,10 @@ public sealed class FnsRadial : IFnsClosable
         {
             return f();
         }
-        catch (Exception ex)
+        catch (Exception error)
         {
-            _ui.LogOnce("radial-state:" + ex.GetType().Name, "radial state fault " + ex.GetType().Name + ": " + ex.Message);
+            _ui.LogOnce("menu-state:" + error.GetType().Name, "menu state fault " + error.GetType().Name + ": " + error.Message);
             return default;
         }
-    }
-
-    /// <summary>Lets FnsAvalonia.Add append to a bare Avalonia collection (it looks for a Children property).</summary>
-    private sealed class ListAdapter
-    {
-        public ListAdapter(object items)
-        {
-            Children = items;
-        }
-
-        public object Children { get; }
     }
 }

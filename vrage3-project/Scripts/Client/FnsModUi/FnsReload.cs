@@ -26,6 +26,9 @@ public sealed class FnsReload
     {
     }
 
+    /// <summary>Raised when the game releases this mod's scripts: kit hooks on engine events unhook themselves.</summary>
+    internal static event Action? Released;
+
     /// <summary>Hooks the project manager's BeforeProjectsUnloaded once (from the first frame).</summary>
     internal static void Install(FnsUi ui) => Instance.TryInstall(ui);
 
@@ -73,6 +76,7 @@ public sealed class FnsReload
                         _event.RemoveEventHandler(_manager, _handler);
 
                     FnsUi.Session.Log("scripts released for reloading");
+                    Released?.Invoke();
                     return;
                 }
             }
