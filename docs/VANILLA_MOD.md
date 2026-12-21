@@ -68,6 +68,8 @@ Disabled sliders fade (the game's theme makes them brighter). Presets follows Lo
 replacing or deleting, and needs a name before Save or Rename. Compare saves the pair as it is chosen and has Show A and
 Show B. The hotkey is set by pressing it. World and Turntable entries say why they cannot be used.
 
+**v1.2.1, kit 0.5.2 (2026-12-20):** Mod UI kit 0.5.2 (FNS-Dev-MCP ddffa45), the kit FNS PiP moved onto. For this mod: the footer tag of its windows is at least 60 wide; nothing else changes (the new radial options and the block-screen fix are not used here).
+
 **v1.2.0, FNS screen look and toolbar buttons, kit 0.5.1 (2026-12-20):** the radial and the windows wear the FNS
 screen look (cut plates, a card that says what each item does, framed windows with the Circle F). Hide HUD, for clean
 screenshots, on the radial and the toolbar. Six toolbar buttons (G-screen: FNS Tools > Studio Lighting): the menu,

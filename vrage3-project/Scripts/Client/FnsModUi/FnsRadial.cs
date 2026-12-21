@@ -64,8 +64,17 @@ public sealed class FnsRadialItem
 /// <summary>What an app adds to its radial: a title, its own hub drawing and readouts for the card.</summary>
 public sealed class FnsRadialOptions
 {
-    /// <summary>The top ring's title; default the mod's name.</summary>
+    /// <summary>The top ring's title (in capitals unless <see cref="TitleAsWritten"/>); default the mod's name.</summary>
     public string? Title { get; init; }
+
+    /// <summary>Keep <see cref="Title"/> as written instead of in capitals (PiP: "PiP"). The card still shows it in capitals.</summary>
+    public bool TitleAsWritten { get; init; }
+
+    /// <summary>The card's text while the pointer is on no item; default "Point at an item to see what it does."</summary>
+    public string? Prompt { get; init; }
+
+    /// <summary>Whether the card of a toggle item shows a "State ON / OFF" line (default true; PiP's own cards have none).</summary>
+    public bool StateLine { get; init; } = true;
 
     /// <summary>Draws the top ring's hub (a circle of radius 70 round x, y); default the Circle F. "CLOSE" is drawn under it.</summary>
     public Action<FnsPaint, double, double>? Hub { get; init; }
@@ -126,7 +135,8 @@ public sealed class FnsRadial : IFnsClosable
         FnsAvalonia.Add(root, radial._all.Canvas);
         radial._ring = radial._all.Layer(Wide, Tall);
         radial._card = radial._all.Layer(Wide, Tall);
-        radial._rings.Push(((options.Title ?? ui.App?.Name ?? "FNS").ToUpperInvariant(), top));
+        string title = options.Title ?? ui.App?.Name ?? "FNS";
+        radial._rings.Push((options.TitleAsWritten ? title : title.ToUpperInvariant(), top));
         radial.Draw();
         FnsReflect.Set(opened.Value.View, "Content", root);
         ui.Opened(radial);
@@ -287,8 +297,8 @@ public sealed class FnsRadial : IFnsClosable
         FnsRadialItem? item = _aim >= 0 ? Items[_aim] : null;
         double y = Cy - (CardH / 2);
         List<string> titles = Titles();
-        p.Frame(CardX, y, CardW, CardH, item == null ? titles[titles.Count - 1] : item.Label.ToUpperInvariant());
-        string does = item == null ? "Point at an item to see what it does." : item.Does ?? (item.Children != null && item.Run == null ? "Opens the " + item.Label + " ring." : item.Label + ".");
+        p.Frame(CardX, y, CardW, CardH, (item == null ? titles[titles.Count - 1] : item.Label).ToUpperInvariant());
+        string does = item == null ? _options.Prompt ?? "Point at an item to see what it does." : item.Does ?? (item.Children != null && item.Run == null ? "Opens the " + item.Label + " ring." : item.Label + ".");
         double next = p.Wrap(does, CardX + 24, y + 96, 23, 382, FnsPaint.White, 4);
         string? why = item == null ? null : Safe(item.Disabled);
         p.Label(why == null ? "NOW" : "NOT NOW", CardX + 24, next + 16, 382, 19, why == null ? FnsPaint.Orange : FnsPaint.Yellow);
@@ -299,7 +309,7 @@ public sealed class FnsRadial : IFnsClosable
         else
         {
             double at = next + 46;
-            if (item != null && Safe(item.IsOn) is { } on)
+            if (_options.StateLine && item != null && Safe(item.IsOn) is { } on)
             {
                 p.Text("State", CardX + 24, at, 22, FnsPaint.Muted);
                 p.Text(on ? "ON" : "OFF", CardX + 406, at, 22, on ? FnsPaint.Green : FnsPaint.White, 1);

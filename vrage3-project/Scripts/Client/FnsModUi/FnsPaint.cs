@@ -201,7 +201,7 @@ public sealed class FnsPaint
     public void Frame(double x, double y, double w, double h, string title, string note = "", double bar = 44, string ground = Ground, string? tag = null)
     {
         tag ??= FnsUi.Session.App?.Name ?? "FNS";
-        double tagW = Math.Min(w * 0.45, Width(tag, 14) + 36);
+        double tagW = Math.Min(w * 0.45, Math.Max(60, Width(tag, 14) + 36));   // at least the 60 of PiP's approved frames
         Shape(Box(x, y, w, h), ground);
         var grid = new StringBuilder();
         for (double gx = 24; gx < w; gx += 48)

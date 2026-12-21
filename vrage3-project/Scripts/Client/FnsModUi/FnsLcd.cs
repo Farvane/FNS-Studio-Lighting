@@ -180,6 +180,7 @@ public sealed class FnsLcdPicture : IDisposable
     private readonly MethodInfo _string;
     private readonly MethodInfo _batchFor;
     private readonly object _art;
+    private readonly Dictionary<string, object> _others = new Dictionary<string, object>(StringComparer.Ordinal);
     private object? _batch;
     private Measurer? _measure;
     private bool _disposed;
@@ -203,7 +204,7 @@ public sealed class FnsLcdPicture : IDisposable
 
         var art = new ResourceHandle(Guid.Parse(asset));
         _art = art;
-        Method(_ui, "PreloadTexture", 1).Invoke(_ui, new object[] { art });
+        Call(Method(_ui, "PreloadTexture", 1), _ui, art);
         MethodInfo create = lcd.GetType().GetMethod("CreateRuntimeLcdMaterial", FnsReflect.Any) ?? throw new MissingMemberException("LcdContentRendererSessionComponent", "CreateRuntimeLcdMaterial");
         MethodInfo getFont = _ui.GetType().GetMethod("GetFont") ?? throw new MissingMemberException("UISystem", "GetFont");
         _font = getFont.Invoke(_ui, new[] { Activator.CreateInstance(getFont.GetParameters()[0].ParameterType, Guid.Parse(StockLcdFont)) })!;
@@ -215,11 +216,11 @@ public sealed class FnsLcdPicture : IDisposable
 
         // Last, so nothing above can fail and leave a target behind.
         MethodInfo offscreen = Method(contracts, "CreateOffscreenTarget", 2);
-        _target = offscreen.Invoke(contracts, new object[] { "FNS " + name, new Vector2I((int)(width * Fine), (int)(height * Fine)) })!;
+        _target = Call(offscreen, contracts, "FNS " + name, new Vector2I((int)(width * Fine), (int)(height * Fine)))!;
         try
         {
             _material = (IDisposable)create.Invoke(lcd, new[] { stock, (float)width / height, Enum.ToObject(create.GetParameters()[2].ParameterType, 0), FnsReflect.Get(_target, "TextureHandle") })!;
-            Method(model, "SetMaterial", 2).Invoke(model, new[] { StringId.Get(part), FnsReflect.Get(_material, "Material") });
+            Call(Method(model, "SetMaterial", 2), model, StringId.Get(part), FnsReflect.Get(_material, "Material"));
         }
         catch (Exception)
         {
@@ -245,7 +246,7 @@ public sealed class FnsLcdPicture : IDisposable
     {
         ParameterInfo[] ps = _batchFor.GetParameters();
         object second = ps[1].ParameterType.IsEnum ? Enum.ToObject(ps[1].ParameterType, 0) : Convert.ChangeType(0, ps[1].ParameterType, CultureInfo.InvariantCulture);
-        using var batch = (IDisposable)_batchFor.Invoke(_ui, new[] { _target, second })!;
+        using var batch = (IDisposable)Call(_batchFor, _ui, _target, second)!;   // 4.1.1.97: (target, layer, string name = ...)
         _batch = batch;
         try
         {
@@ -273,7 +274,19 @@ public sealed class FnsLcdPicture : IDisposable
         });
     }
 
-    /// <summary>A shape of another picture of the mod (its own art), stretched to a box.</summary>
+    /// <summary>Another picture of the mod (its own art, by AssetID), loaded once, for <see cref="Shape(object, BoundingBox2I, float, float, float, float, ColorSRGB)"/>.</summary>
+    public object Picture(string asset)
+    {
+        if (_others.TryGetValue(asset, out object? known))
+            return known;
+
+        object handle = new ResourceHandle(Guid.Parse(asset));
+        Call(Method(_ui, "PreloadTexture", 1), _ui, handle);
+        _others[asset] = handle;
+        return handle;
+    }
+
+    /// <summary>A shape of another picture of the mod (from <see cref="Picture"/>), stretched to a box.</summary>
     public void Shape(object picture, BoundingBox2I cut, float x, float y, float w, float h, ColorSRGB ink)
     {
         if (w <= 0f || h <= 0f)
@@ -343,19 +356,58 @@ public sealed class FnsLcdPicture : IDisposable
         (_target as IDisposable)?.Dispose();
     }
 
+    // The method <paramref name="name"/> taking <paramref name="parameters"/> arguments: one with exactly that many, else one
+    // whose further parameters are all optional (CreateImmediateBatchFor gained a "name = ..." parameter; FNS PiP, 2026-12-20).
+    // Call it with Call, which fills those in.
     private static MethodInfo Method(object target, string name, int parameters)
     {
-        for (Type? t = target.GetType(); t != null; t = t.BaseType)
-            foreach (MethodInfo m in t.GetMethods(FnsReflect.Any | BindingFlags.DeclaredOnly))
-                if (m.Name == name && m.GetParameters().Length == parameters && !m.IsGenericMethodDefinition)
-                    return m;
+        for (int pass = 0; pass < 2; pass++)
+        {
+            for (Type? t = target.GetType(); t != null; t = t.BaseType)
+                foreach (MethodInfo m in t.GetMethods(FnsReflect.Any | BindingFlags.DeclaredOnly))
+                    if (m.Name == name && Fits(m, parameters, pass == 1))
+                        return m;
 
-        foreach (Type i in target.GetType().GetInterfaces())
-            foreach (MethodInfo m in i.GetMethods())
-                if (m.Name == name && m.GetParameters().Length == parameters && !m.IsGenericMethodDefinition)
-                    return m;
+            foreach (Type i in target.GetType().GetInterfaces())
+                foreach (MethodInfo m in i.GetMethods())
+                    if (m.Name == name && Fits(m, parameters, pass == 1))
+                        return m;
+        }
 
         throw new MissingMemberException(target.GetType().Name, name);
+    }
+
+    private static bool Fits(MethodInfo m, int parameters, bool optionalAfter)
+    {
+        if (m.IsGenericMethodDefinition)
+            return false;
+
+        ParameterInfo[] ps = m.GetParameters();
+        if (ps.Length == parameters)
+            return true;
+
+        if (!optionalAfter || ps.Length < parameters)
+            return false;
+
+        for (int i = parameters; i < ps.Length; i++)
+            if (!ps[i].IsOptional)
+                return false;
+
+        return true;
+    }
+
+    // Invokes m with these arguments and the defaults of any optional parameters after them.
+    private static object? Call(MethodInfo m, object target, params object?[] given)
+    {
+        ParameterInfo[] ps = m.GetParameters();
+        if (ps.Length == given.Length)
+            return m.Invoke(target, given);
+
+        var all = new object?[ps.Length];
+        for (int i = 0; i < ps.Length; i++)
+            all[i] = i < given.Length ? given[i] : ps[i].HasDefaultValue ? ps[i].DefaultValue : Type.Missing;
+
+        return m.Invoke(target, all);
     }
 
     // MeasureString takes a span, which reflection cannot pass: a delegate can.
@@ -383,9 +435,9 @@ public static class FnsLcdFrame
     /// <summary>
     /// The grid, the white title tab, the rule and the Circle F's corner in <paramref name="tone"/>, and with <paramref name="foot"/>
     /// the footer tags (<paramref name="tag"/>, default the mod's name in capitals, and FARVANE NAVAL SYSTEMS) with an optional
-    /// <paramref name="hint"/> between them.
+    /// <paramref name="hint"/> between them. <paramref name="tagWide"/> fixes the tag's width (PiP: 150); 0 fits it to the tag.
     /// </summary>
-    public static void Draw(FnsLcdPicture p, string title, string note, ColorSRGB tone, float bar = 44f, bool foot = true, string hint = "", string? tag = null)
+    public static void Draw(FnsLcdPicture p, string title, string note, ColorSRGB tone, float bar = 44f, bool foot = true, string hint = "", string? tag = null, float tagWide = 0f)
     {
         float w = p.Width, h = p.Height;
         for (float x = 24; x < w; x += 48)
@@ -412,7 +464,7 @@ public static class FnsLcdFrame
             return;
 
         tag ??= (FnsUi.Session.App?.Name ?? "FNS").ToUpperInvariant();
-        float tagW = MathF.Min(w * 0.45f, FnsLcdPicture.Measure(tag, 14) + 30);
+        float tagW = tagWide > 0f ? tagWide : MathF.Min(w * 0.45f, FnsLcdPicture.Measure(tag, 14) + 30);
         p.Box(0, h - 18, tagW, 18, tone);
         p.Shape(FnsScreenArt.BottomLeft, tagW, h - 18, 14, 18, tone);
         p.Text(tag, 10, h - 8.5f, 14, FnsLcdColors.Ground, tagW - 14);

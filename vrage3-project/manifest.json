@@ -158,8 +158,8 @@
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsLcd.cs": {
-      "bytes": 19989,
-      "sha256": "baefd8637e39c4ff44e4bb19348e77746cb3bdf5d24cc0f3d0542b0d48f0b27c",
+      "bytes": 22625,
+      "sha256": "2295447297287fd3fc5d9b037b3bda9eacf00cf114bde491c0640c11b0de9b62",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsLetters.cs": {
@@ -174,17 +174,17 @@
     },
     "Scripts/Client/FnsModUi/FnsModUi.kit.json": {
       "bytes": 1627,
-      "sha256": "3111cffe1fdd510e9282c08f33653a91a306bf25a914345e27f9218f2337a683",
+      "sha256": "ccaccbf8c057daeeb2b74345858698e8b1da00a4be6cd994bbba5be43273baed",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsPaint.cs": {
-      "bytes": 20729,
-      "sha256": "95fb5fae9f519410ac94f40b5da4aa65d649d405cd4f572e8e420b6ad05278e6",
+      "bytes": 21269,
+      "sha256": "20f5d02a26efb43741254d87e8c56039394df3fc1d09f1a6d48c53a52f2b7252",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsRadial.cs": {
-      "bytes": 19041,
-      "sha256": "16291ef54615db521f21696aa48428da070d9d5e48be9d6edd65d9784e9b2645",
+      "bytes": 20210,
+      "sha256": "b7d115726df91e359398c576be05f98dd5da61dbbd1a44643305f7339ffe7636",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsReflect.cs": {
@@ -213,8 +213,8 @@
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsUi.cs": {
-      "bytes": 11815,
-      "sha256": "52ec495969cf15587474cc0d4bffb13196775debcfbf5298faafc65a4c820029",
+      "bytes": 12152,
+      "sha256": "c4e5c6d9eb39ee1065b8c35ae3806d191abf606e57539544185bc87d00f1fbec",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsWindowForm.cs": {
@@ -264,7 +264,7 @@
     },
     "Scripts/Client/StudioLighting/StudioApp.cs": {
       "bytes": 25956,
-      "sha256": "dbda7f1a640982147d35ef0cf479896215689c33cab8a086a1c4d2793570e413",
+      "sha256": "3c956c17d865aab0b19131b91437533666f1e77ccbe0f660e912c98ab272cf2f",
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/StudioLightingBridge.cs": {

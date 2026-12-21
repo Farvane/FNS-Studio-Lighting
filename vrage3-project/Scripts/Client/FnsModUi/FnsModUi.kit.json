@@ -1,24 +1,24 @@
 {
-  "kitVersion": "0.5.1",
+  "kitVersion": "0.5.2",
   "source": "FNS-Dev-MCP kits/mod-ui/src",
-  "commit": "1126f62",
+  "commit": "ddffa45",
   "files": {
     "FnsAvalonia.cs": "245b2e27492da87c515a7aac8ca0e68f370a5da1371544564864881fa41d455e",
     "FnsChord.cs": "9ad851d94afbbf7a4ca8e18749b9289f27d7406a7938a10ff005b778376c0ad9",
     "FnsHook.cs": "3ec28ecae11eb18b9dd41ce331060f3e2afa759d63a90957f6fc080b174da4b5",
     "FnsHud.cs": "baeb380271298b0a8fc59bd0d07f3316b62ea55744ebf280b8ebb6250ab01f62",
     "FnsInput.cs": "cdeb69570154e6d010f0d65be092e5938e5385145c51ece3beba768cd425ff6c",
-    "FnsLcd.cs": "baefd8637e39c4ff44e4bb19348e77746cb3bdf5d24cc0f3d0542b0d48f0b27c",
+    "FnsLcd.cs": "2295447297287fd3fc5d9b037b3bda9eacf00cf114bde491c0640c11b0de9b62",
     "FnsLetters.cs": "495e220d8b793525d208dc42a81cefa0577c0a95522e8c6eabefe91fd9a19699",
     "FnsModUi.cs": "94420271b6ae33d815b50b9042e1a3be6ae6e77c16df2032883c5555e1529104",
-    "FnsPaint.cs": "95fb5fae9f519410ac94f40b5da4aa65d649d405cd4f572e8e420b6ad05278e6",
-    "FnsRadial.cs": "16291ef54615db521f21696aa48428da070d9d5e48be9d6edd65d9784e9b2645",
+    "FnsPaint.cs": "20f5d02a26efb43741254d87e8c56039394df3fc1d09f1a6d48c53a52f2b7252",
+    "FnsRadial.cs": "b7d115726df91e359398c576be05f98dd5da61dbbd1a44643305f7339ffe7636",
     "FnsReflect.cs": "71450e8834f7c63f2f00f619da894e37778066c3be3c49dbcb7ebe1c78cfe646",
     "FnsReload.cs": "8af9a03914c8a9d9dd3e4c0e57f078ae98600a5836343efe8dbf8bc2122f7e25",
     "FnsScreen.cs": "561a70a5a0e35a2eb332e22d65fd3b94bbf60af8000ea9b205b6bfe3c79333b7",
     "FnsScreenArt.cs": "f01a06d7a272b29bb7a9374df4386aaff5716719cecf426eed53b9c9dcfa5ff0",
     "FnsToolbar.cs": "afd52a283c3813ce25663e9f9ce43b692ae272d9b3edcbbeff85cac83ce1c343",
-    "FnsUi.cs": "52ec495969cf15587474cc0d4bffb13196775debcfbf5298faafc65a4c820029",
+    "FnsUi.cs": "c4e5c6d9eb39ee1065b8c35ae3806d191abf606e57539544185bc87d00f1fbec",
     "FnsWindowForm.cs": "c27585bbf44726663b61c2f716f93d01e798d550323f07ccf599e35150343203"
   }
 }
