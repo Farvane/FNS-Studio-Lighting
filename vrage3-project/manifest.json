@@ -133,8 +133,8 @@
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsAvalonia.cs": {
-      "bytes": 9034,
-      "sha256": "92396254dc84ac62484ed756c1126a912054f2a8c26b0f1bf78910dce1fc086a",
+      "bytes": 9230,
+      "sha256": "245b2e27492da87c515a7aac8ca0e68f370a5da1371544564864881fa41d455e",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsChord.cs": {
@@ -148,18 +148,18 @@
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsHud.cs": {
-      "bytes": 3727,
-      "sha256": "b6b99c67b68d86c172b8afbf89172ee8375449fd49f879a508ae2cfacfb24b04",
+      "bytes": 3818,
+      "sha256": "4c755cf77efda2ffe572977e57183c4483d7030a112a6c384014e4add2673f39",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsInput.cs": {
-      "bytes": 3791,
-      "sha256": "43c3a69d57006635fa675ac8b15b3020d98356293e780ad88320471996e2f3d5",
+      "bytes": 3887,
+      "sha256": "5219a173e79ba922b6eca04113a11956d89be5c4f62326470b96791a58b17ddc",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsLcd.cs": {
-      "bytes": 19632,
-      "sha256": "93a6f7d61b8eb062c569251057e1fe097d0ad9f13b600027cce6e0ef7ab7febc",
+      "bytes": 20087,
+      "sha256": "23179aa454bd10f125e7beebd30ed77d0ee9eaf4e5701bf28ca7fbf0cb22a835",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsLetters.cs": {
@@ -168,58 +168,58 @@
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsModUi.cs": {
-      "bytes": 3539,
-      "sha256": "11468bb48a36f646264a9351fa695dbf624fbcabe949b1cec7096f5a58383a99",
+      "bytes": 3629,
+      "sha256": "94420271b6ae33d815b50b9042e1a3be6ae6e77c16df2032883c5555e1529104",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsModUi.kit.json": {
-      "bytes": 914,
-      "sha256": "cec70df22bb6902a72d0599f76efabb119cdef1113d2b7eb0e15678ab03e2e3b",
+      "bytes": 1627,
+      "sha256": "28804439e232fa44eed6183cba6c01fe25e6bd29c333e175edceda6775d40663",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsPaint.cs": {
-      "bytes": 20389,
-      "sha256": "030e28d1e6e06fddf9dceff7c1f36b55a9049f5d5071f2eaf5f07c8a746a30d9",
+      "bytes": 20861,
+      "sha256": "c7be08beef10a3945ce029de4fb814d76598052c6454ce0ff18be99404d1b654",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsRadial.cs": {
-      "bytes": 18901,
-      "sha256": "1868f01e71cbaecba1ede1e1668ba3be74695a3eee3ec3a810853d2045badb4a",
+      "bytes": 19372,
+      "sha256": "8e1e3fabdfb9a25dfdb3f8d4da300cb0f10b08a050d22ec82c72611e3992a926",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsReflect.cs": {
-      "bytes": 9000,
-      "sha256": "dc4bb82752a5b2d5e40d0f11faf8a49cf85aa752b47a4ccbae6989b6461d61ce",
+      "bytes": 9214,
+      "sha256": "71450e8834f7c63f2f00f619da894e37778066c3be3c49dbcb7ebe1c78cfe646",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsReload.cs": {
-      "bytes": 5725,
-      "sha256": "a011d80bfe7549dd8ad2acdbaedd8ae9e59b08d201c78bd291f47b3babbf42ca",
+      "bytes": 5858,
+      "sha256": "8af9a03914c8a9d9dd3e4c0e57f078ae98600a5836343efe8dbf8bc2122f7e25",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsScreen.cs": {
-      "bytes": 9296,
-      "sha256": "27ba5ae5615b7eab1617e0c05a6ae692f10a25554759995bf64ae854d819ff3a",
+      "bytes": 9514,
+      "sha256": "f48184d4f051e25c6709ad213e525504820f6a4c2fb488f1b7c65218254673b3",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsScreenArt.cs": {
-      "bytes": 16480,
-      "sha256": "f360d4211e603db0b3e10b4484a70748bb274aa93ba3e7d70717097edf36d498",
+      "bytes": 16621,
+      "sha256": "f01a06d7a272b29bb7a9374df4386aaff5716719cecf426eed53b9c9dcfa5ff0",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsToolbar.cs": {
-      "bytes": 19521,
-      "sha256": "26c88e261db852e4b3efd077df255041ddfd0ceaabf47f167702649dfc58d8d8",
+      "bytes": 19962,
+      "sha256": "69a6e1d83bbf29efcb098936985f5b4b0b38bfabf184a9d71cf8f9f5c64d9233",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsUi.cs": {
-      "bytes": 11043,
-      "sha256": "9b116af33bd4bde7f0c34e655757051ce7cabb65fe3690f7b081f560601a330b",
+      "bytes": 11361,
+      "sha256": "1c16048867565aacdecc9bb626124b1cb53d9baa4ff0c0a0bf8de4260c647ba2",
       "location": "snapshot"
     },
     "Scripts/Client/FnsModUi/FnsWindowForm.cs": {
-      "bytes": 7737,
-      "sha256": "b7cdda85ea654e7932219a052b11de7ee8ac4dc2b5deb09d4d571e6e58b7b61c",
+      "bytes": 7930,
+      "sha256": "c27585bbf44726663b61c2f716f93d01e798d550323f07ccf599e35150343203",
       "location": "snapshot"
     },
     "Scripts/Client/StudioLighting/ExtraLights.cs": {

@@ -1,16 +1,24 @@
 {
-  "kitVersion": "0.4.0",
+  "kitVersion": "0.5.0",
   "source": "FNS-Dev-MCP kits/mod-ui/src",
-  "commit": "bbf495d",
+  "commit": "2548117",
   "files": {
-    "FnsAvalonia.cs": "93e96d888ba9ab59bf1905bd89b8c1c1b6301835eaf7ee565ce555b9cc60a233",
+    "FnsAvalonia.cs": "245b2e27492da87c515a7aac8ca0e68f370a5da1371544564864881fa41d455e",
     "FnsChord.cs": "9ad851d94afbbf7a4ca8e18749b9289f27d7406a7938a10ff005b778376c0ad9",
     "FnsHook.cs": "3ec28ecae11eb18b9dd41ce331060f3e2afa759d63a90957f6fc080b174da4b5",
-    "FnsModUi.cs": "f986e468fa95a4b4aeeaf1efcc5015982603c4f0641fa7b2c1ddd0d1d8c82ea9",
-    "FnsRadial.cs": "0a9e7464c87f4c06033f12a6936f84a0b1144542a39e81422d8f3c83ff6ab65f",
-    "FnsReflect.cs": "367402386ff03fc8905ca1ed4c8e2a109e71be8d2d85e4f4d517536db637e6fd",
-    "FnsReload.cs": "c28682f96e51790bc9d4b7366773b443d3aa02506ce18a9139499a07937237a3",
-    "FnsScreen.cs": "4a8be90e4a4b05821bcf147f17b2e026916b75c53776e0718a31b87fa68efc88",
-    "FnsUi.cs": "dfb3fcdd1c407cdfe2ce6ca0f00ed49dcd4373715c3613c508fd44aa8c0624b9"
+    "FnsHud.cs": "4c755cf77efda2ffe572977e57183c4483d7030a112a6c384014e4add2673f39",
+    "FnsInput.cs": "5219a173e79ba922b6eca04113a11956d89be5c4f62326470b96791a58b17ddc",
+    "FnsLcd.cs": "23179aa454bd10f125e7beebd30ed77d0ee9eaf4e5701bf28ca7fbf0cb22a835",
+    "FnsLetters.cs": "495e220d8b793525d208dc42a81cefa0577c0a95522e8c6eabefe91fd9a19699",
+    "FnsModUi.cs": "94420271b6ae33d815b50b9042e1a3be6ae6e77c16df2032883c5555e1529104",
+    "FnsPaint.cs": "c7be08beef10a3945ce029de4fb814d76598052c6454ce0ff18be99404d1b654",
+    "FnsRadial.cs": "8e1e3fabdfb9a25dfdb3f8d4da300cb0f10b08a050d22ec82c72611e3992a926",
+    "FnsReflect.cs": "71450e8834f7c63f2f00f619da894e37778066c3be3c49dbcb7ebe1c78cfe646",
+    "FnsReload.cs": "8af9a03914c8a9d9dd3e4c0e57f078ae98600a5836343efe8dbf8bc2122f7e25",
+    "FnsScreen.cs": "f48184d4f051e25c6709ad213e525504820f6a4c2fb488f1b7c65218254673b3",
+    "FnsScreenArt.cs": "f01a06d7a272b29bb7a9374df4386aaff5716719cecf426eed53b9c9dcfa5ff0",
+    "FnsToolbar.cs": "69a6e1d83bbf29efcb098936985f5b4b0b38bfabf184a9d71cf8f9f5c64d9233",
+    "FnsUi.cs": "1c16048867565aacdecc9bb626124b1cb53d9baa4ff0c0a0bf8de4260c647ba2",
+    "FnsWindowForm.cs": "c27585bbf44726663b61c2f716f93d01e798d550323f07ccf599e35150343203"
   }
 }
