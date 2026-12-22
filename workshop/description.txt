@@ -14,3 +14,5 @@ Script-only mod: it needs the -loadScripts launch option (Steam > Space Engineer
 The Pulsar plugin "[FNS] GRIDWORX - Studio Lighting" does the same. If both are loaded, the mod stays idle and the plugin keeps the lighting.
 
 Community mod, not an official Keen Software House product.
+
+[url=https://discord.gg/HuMySnuey7][img]https://raw.githubusercontent.com/Farvane/.github/main/profile/assets/fns-discord-badge.png[/img][/url]
