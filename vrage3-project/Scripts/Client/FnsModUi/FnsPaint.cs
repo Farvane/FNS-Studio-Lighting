@@ -1,7 +1,10 @@
 // FNS mod UI kit: the FNS screen look (owner, 2026-12-20: the PiP Fabricator screens' look is the FNS standard for screen GUIs;
 // docs/UI_STANDARDS.md). Everything is a vector shape on an Avalonia canvas, so it is sharp at any size. Words are the outlines of
 // FnsLetters (D-DIN Condensed Bold), one shape a line of text: the game's UI renderer takes a limited number of curves a frame,
-// and shapes cost more than curves. A colour is "#rrggbb"; y of a text is the middle of its line. From FNS PiP's PipPaint.
+// and shapes cost more than curves. The limit is the engine's (4.1.1.97, UITexturePageWriter): shapes drawn one after another
+// are one batch, a batch must fit in what is free of a 32-row page, and only one free row is promised. A larger batch crashes the
+// game on the render thread, now and then, with nothing in the log (FNS PiP's upgrade tree took 7 to 14 rows a redraw; player
+// reports 2026-12-25). So shapes go into parts of at most one row, each with a clip of its own: a clip ends the batch. A colour is "#rrggbb"; y of a text is the middle of its line. From FNS PiP's PipPaint.
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -24,7 +27,17 @@ public sealed class FnsPaint
     /// <summary>Text and icons of what cannot be used now.</summary>
     public const string Dim = "#59626A";
 
+    // One row of the engine's curve page, in texels: the most a part may take.
+    private const int Row = 4096;
+
+    // A clip larger than any screen: it cuts nothing.
+    private const double Far = 8000;
+
     private static readonly Dictionary<char, (float Step, string Path)> Letters = Read();
+
+    // The part being filled and what it holds, in texels (at most).
+    private object? _part;
+    private int _load;
 
     /// <summary>A canvas <paramref name="width"/> by <paramref name="height"/>.</summary>
     public FnsPaint(double width, double height)
@@ -42,12 +55,23 @@ public sealed class FnsPaint
     {
         var layer = new FnsPaint(width, height);
         FnsReflect.Set(layer.Canvas, "IsHitTestVisible", false);
-        FnsAvalonia.Add(Canvas, layer.Canvas);
+        Add(layer.Canvas);
         return layer;
     }
 
+    /// <summary>Puts another control on top of what is drawn; later shapes go above it.</summary>
+    public void Add(object control)
+    {
+        FnsAvalonia.Add(Canvas, control);
+        _part = null;
+    }
+
     /// <summary>Removes everything drawn.</summary>
-    public void Clear() => FnsAvalonia.Clear(Canvas);
+    public void Clear()
+    {
+        FnsAvalonia.Clear(Canvas);
+        _part = null;
+    }
 
     /// <summary>A shape from path data in canvas units.</summary>
     public object Shape(string data, string? fill, string? stroke = null, double width = 0, bool round = false)
@@ -70,12 +94,18 @@ public sealed class FnsPaint
         }
 
         FnsReflect.Set(path, "IsHitTestVisible", false);
-        FnsAvalonia.Add(Canvas, path);
+        FnsAvalonia.Add(Part(Load(data, fill != null, stroke != null)), path);
         return path;
     }
 
-    /// <summary>Fills a shape anew.</summary>
-    public static void Fill(object shape, string colour) => FnsReflect.Set(shape, "Fill", FnsAvalonia.Brush(colour));
+    /// <summary>Fills a shape anew (a long text with all its pieces).</summary>
+    public static void Fill(object shape, string colour)
+    {
+        FnsReflect.Set(shape, "Fill", FnsAvalonia.Brush(colour));
+        if (FnsReflect.Get(shape, "Tag") is List<object> before)
+            foreach (object piece in before)
+                FnsReflect.Set(piece, "Fill", FnsAvalonia.Brush(colour));
+    }
 
     /// <summary>Strokes a shape anew.</summary>
     public static void Stroke(object shape, string colour) => FnsReflect.Set(shape, "Stroke", FnsAvalonia.Brush(colour));
@@ -94,14 +124,29 @@ public sealed class FnsPaint
         double k = size * 1.18 / FnsLetters.Em;                        // the mock-ups' measure of a size
         double at = x - (side < 0 ? 0 : side == 0 ? wide / 2 : wide), down = y + ((FnsLetters.Up - FnsLetters.Down) / 2 * k);
         var data = new StringBuilder("F1 ");                                // holes by direction, as fonts have them
+        List<object>? before = null;
+        int load = 40;
         foreach (char c in text)
         {
             (float step, string path) = Letter(c);
+            int more = Load(path, true, false) - 40;
+            if (load > 40 && load + more > Row)
+            {
+                (before ??= new List<object>()).Add(Shape(data.ToString(), colour));
+                data.Clear().Append("F1 ");
+                load = 40;
+            }
+
             Place(data, path, k, at, down);
             at += step * k;
+            load += more;
         }
 
-        return Shape(data.Length > 3 ? data.ToString() : "M0 0", colour);
+        object last = Shape(data.Length > 3 ? data.ToString() : "M0 0", colour);
+        if (before != null)
+            FnsReflect.Set(last, "Tag", before);
+
+        return last;
     }
 
     /// <summary>The width of one line of text at <paramref name="size"/>.</summary>
@@ -303,6 +348,63 @@ public sealed class FnsPaint
         return all;
     }
 
+    // The most texels a shape can take of a page row, from its curves: 6 for each when filled, 8 when stroked, and 40 for the shape.
+    // Measured with the game's own Slug library (4.1.1.97) over the letters, icons, grids and frames: 5.8 and 7.2.
+    private static int Load(string data, bool fill, bool stroke)
+    {
+        int curves = 0;
+        char op = 'M';
+        bool number = false;
+        int values = 0;
+        foreach (char c in data)
+        {
+            if (char.IsLetter(c))
+            {
+                curves += Curves(op, values) + (c == 'Z' ? 1 : 0);
+                op = c;
+                values = 0;
+                number = false;
+                continue;
+            }
+
+            bool digit = char.IsDigit(c) || c == '.' || c == '-';
+            values += c == '-' || (digit && !number) ? 1 : 0;
+            number = digit;
+        }
+
+        curves += Curves(op, values);
+        return (fill ? (6 * curves) + 40 : 0) + (stroke ? (8 * curves) + 40 : 0);
+    }
+
+    // The curves of one letter of path data with this many numbers: the game makes two of a C, and Bend up to twelve of an A.
+    private static int Curves(char op, int values) => op switch
+    {
+        'H' or 'V' => values,
+        'M' => Math.Max(0, (values / 2) - 1),
+        'L' => values / 2,
+        'Q' => values / 4,
+        'C' => values / 6 * 2,
+        'A' => values / 7 * 12,
+        _ => 0,
+    };
+
+    // The part with room for a shape of this load, or a new one.
+    private object Part(int load)
+    {
+        if (_part == null || _load + load > Row)
+        {
+            _part = FnsAvalonia.Control("Controls.Canvas");
+            _load = 0;
+            FnsReflect.Set(_part, "IsHitTestVisible", false);
+            object area = FnsReflect.New(FnsReflect.Avalonia("Avalonia.Rect"), -Far, -Far, 2 * Far, 2 * Far);
+            FnsReflect.Set(_part, "Clip", FnsReflect.New(FnsReflect.Avalonia("Avalonia.Media.RectangleGeometry"), area));
+            FnsAvalonia.Add(Canvas, _part);
+        }
+
+        _load += load;
+        return _part;
+    }
+
     // Path data (M L H V Q C A Z, absolute) scaled and moved.
     private static void Place(StringBuilder to, string path, double k, double dx, double dy)
     {
@@ -443,7 +545,7 @@ public static class FnsCircleF
         FnsReflect.Set(image, "IsHitTestVisible", false);
         FnsReflect.CallStatic(on.Canvas.GetType(), "SetLeft", image, x + ((wide - w) / 2));
         FnsReflect.CallStatic(on.Canvas.GetType(), "SetTop", image, y);
-        FnsAvalonia.Add(on.Canvas, image);
+        on.Add(image);
     }
 
     // The game's own converter from a UI picture's handle (the one its screens use).

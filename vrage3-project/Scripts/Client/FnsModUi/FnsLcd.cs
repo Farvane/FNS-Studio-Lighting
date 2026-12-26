@@ -3,7 +3,10 @@
 // that a runtime LCD material shows on one model piece. Everything is cut from one picture of letters and shapes (FnsScreenArt):
 // span-based draw calls cannot go through reflection, and the game draws lines brighter than images of the same colour. Text in
 // an alphabet that picture does not have falls back to the game's own LCD font. The art is streamed: a picture drawn before it
-// has arrived in full is blurred, so draw a new picture again about 0.5 s and 2.5 s later (PiP does).
+// has arrived in full is blurred, so draw a new picture again a few times in the first seconds (PiP: 0.5, 2.5, 6, 15 and 30 s).
+// The game keeps a UI picture at full size only in a frame it is drawn in; in other frames the player's texture quality
+// applies (Medium = half, Low = a quarter: unreadable letters, FNS PiP player report 2026-12-21). So call Hold() every frame
+// while the screens exist: it draws the art into a tiny hidden target, which keeps it sharp.
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -173,6 +176,7 @@ public sealed class FnsLcdPicture : IDisposable
 
     private readonly object _ui;
     private readonly object _target;
+    private readonly object _hold;
     private readonly IDisposable _material;
     private readonly object _font;
     private readonly float _fontEm;
@@ -219,12 +223,14 @@ public sealed class FnsLcdPicture : IDisposable
         _target = Call(offscreen, contracts, "FNS " + name, new Vector2I((int)(width * Fine), (int)(height * Fine)))!;
         try
         {
+            _hold = Call(offscreen, contracts, "FNS " + name + " hold", new Vector2I(4, 4))!;
             _material = (IDisposable)create.Invoke(lcd, new[] { stock, (float)width / height, Enum.ToObject(create.GetParameters()[2].ParameterType, 0), FnsReflect.Get(_target, "TextureHandle") })!;
             Call(Method(model, "SetMaterial", 2), model, StringId.Get(part), FnsReflect.Get(_material, "Material"));
         }
         catch (Exception)
         {
             _material?.Dispose();
+            (_hold as IDisposable)?.Dispose();
             (_target as IDisposable)?.Dispose();
             throw;
         }
@@ -257,6 +263,25 @@ public sealed class FnsLcdPicture : IDisposable
         {
             _batch = null;
         }
+    }
+
+    /// <summary>
+    /// Keeps the art at full size: call it every frame while the screens exist (one picture of a block is enough when it has
+    /// loaded every <see cref="Picture"/> the block's screens use). Draws the kit's art and this picture's other pictures, one
+    /// point each, into a hidden 4 x 4 target; the screen itself is not touched.
+    /// </summary>
+    public void Hold()
+    {
+        if (_disposed)
+            return;
+
+        ParameterInfo[] ps = _batchFor.GetParameters();
+        object second = ps[1].ParameterType.IsEnum ? Enum.ToObject(ps[1].ParameterType, 0) : Convert.ChangeType(0, ps[1].ParameterType, CultureInfo.InvariantCulture);
+        using var batch = (IDisposable)Call(_batchFor, _ui, _hold, second)!;
+        var spot = new BoundingBox2(new Vector2(0f, 0f), new Vector2(1f, 1f));
+        _image.Invoke(batch, new[] { _art, spot, FnsLcdColors.Black, true, null, FnsScreenArt.Box });
+        foreach (object other in _others.Values)
+            _image.Invoke(batch, new[] { other, spot, FnsLcdColors.Black, true, null, new BoundingBox2I(new Vector2I(0, 0), new Vector2I(1, 1)) });
     }
 
     /// <summary>A filled box.</summary>
@@ -353,6 +378,7 @@ public sealed class FnsLcdPicture : IDisposable
 
         _disposed = true;
         _material.Dispose();
+        (_hold as IDisposable)?.Dispose();
         (_target as IDisposable)?.Dispose();
     }
 

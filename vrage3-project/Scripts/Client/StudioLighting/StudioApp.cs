@@ -17,7 +17,7 @@ namespace Farvane.StudioLighting.Mod;
 public sealed class StudioApp : IFnsModUiApp
 {
     /// <summary>Mod version (tags mod-vX.Y.Z).</summary>
-    public const string Version = "1.2.1";
+    public const string Version = "1.2.2";
 
     private const string PluginAssembly = "FNSStudioLighting";
     private const string PowerIcon = "M12 3 V12 M6.3 6.3 A8 8 0 1 0 17.7 6.3";
