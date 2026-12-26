@@ -15,6 +15,7 @@ project has no Mod Hub metadata, so pass these every time:
 - v1.1.1 (2026-12-17): mod UI kit 0.4.0, switching to a world with a different mod list no longer needs a game restart. Uploaded with workshop_publish; the item stays Public.
 - v1.2.0 (2026-12-20): FNS screen look (card beside the menu, framed windows), toolbar buttons and Hide HUD, mod UI kit 0.5.1. Owner playtest passed and code review done before the upload. Uploaded with workshop_publish; the item stays Public.
 - v1.2.1 (2026-12-20): mod UI kit 0.5.2 (the kit FNS PiP uses; only the windows' footer tag is wider). Smoke-tested in vanilla SE2 with all three FNS scripted mods. Uploaded with workshop_publish; the item stays Public.
+- v1.2.2 (2026-12-25): mod UI kit 0.5.4 (FNS-Dev-MCP d8c3c0e): large menu drawings are split so they cannot crash the game's UI drawing (found in FNS PiP; never seen in this mod). Tested in vanilla SE2 4.1.1.97 with all five menu mods loaded. Uploaded with workshop_publish 2026-12-25; the item stays Public.
 
 State (2026-12-14): uploaded as Workshop item 3856152031, Private then, Public by 2026-12-15 (https://steamcommunity.com/sharedfiles/filedetails/?id=3856152031), with the function thumbnail.
 Later uploads update this item (workshop_publish reads FNSWorkshop.ledger.json) and keep the visibility set on Steam.
